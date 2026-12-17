@@ -1,33 +1,52 @@
 # bot_memecoins
 
-Bot de trading de memecoins Solana en **paper trading** (argent fictif).
+Bot de trading de memecoins Solana en **paper trading** (argent fictif), avec un tableau de bord consultable sur téléphone.
 Objectif : mesurer si une stratégie gagne vraiment, une fois comptés les frais, le slippage et les rugs, **avant** de risquer un euro.
 
-## Lancer
+**Tableau de bord :** https://iagnemmaenzo-max.github.io/bot_memecoins/
+
+## Activer le mode fictif depuis le téléphone (une seule fois)
+
+Tout se fait sur github.com (navigateur ou app GitHub), rien à installer :
+
+1. **Tableau de bord** : dépôt > *Settings* > *Pages* > *Source* : **GitHub Actions**.
+   Puis *Actions* > *Tableau de bord* > *Run workflow*.
+2. **Bot** : *Actions* > *Paper bot* > *Run workflow*.
+   Il tourne ensuite tout seul, une exécution par heure, chacune de ~55 min.
+3. Ouvrir le lien du tableau de bord et l'ajouter à l'écran d'accueil (Partager > *Sur l'écran d'accueil*).
+
+Pour **arrêter** le bot : *Actions* > *Paper bot* > menu `…` > *Disable workflow*.
+Pour **remettre à zéro** le portefeuille : supprimer la branche `paper-data`.
+
+Le tableau de bord se rafraîchit chaque minute ; les données ont jusqu'à ~10 min de retard (enregistrement toutes les 5 min + cache GitHub).
+
+## Lancer sur un PC
 
 ```bash
 pip install -r requirements.txt
-python -m bot.main          # tourne en boucle (Ctrl+C pour arrêter)
+python -m bot.main            # tourne en boucle (Ctrl+C pour arrêter)
 python -m bot.main --once -v  # un seul tour, affiche les tokens refusés
-python -m bot.stats         # bilan des trades clôturés
+python -m bot.stats           # bilan des trades clôturés
+python -m unittest            # tests
 ```
 
-Les données vont dans `data/` (`state.json` = portefeuille, `trades.csv` = historique). Supprimer `data/` remet le portefeuille à zéro.
+Les données vont dans `data/` (`state.json`, `trades.csv`, `status.json`). Supprimer `data/` remet le portefeuille à zéro.
 
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
-| `bot/config.py` | tous les réglages (mise, frais, filtres, TP/SL) |
+| `bot/config.py` | tous les réglages (mise, frais, filtres, TP/SL, RugCheck) |
 | `bot/strategy.py` | règles d'entrée et de sortie, **le fichier à modifier pour tester une idée** |
-| `bot/paper.py` | portefeuille fictif, simulation des frais et du slippage |
-| `bot/dexscreener.py` | données de marché (API publique DexScreener, sans clé) |
-| `bot/main.py` | boucle principale |
-| `bot/stats.py` | bilan |
+| `bot/rugcheck.py` | contrôle anti-arnaque (holders concentrés, liquidité non verrouillée…) |
+| `bot/paper.py` | portefeuille fictif, frais, slippage, export pour le tableau de bord |
+| `bot/dexscreener.py` | données de marché (API publique, sans clé) |
+| `docs/index.html` | tableau de bord mobile |
+| `.github/workflows/` | exécution automatique sur GitHub Actions |
 
 ## Limites connues
 
-- Les prix DexScreener ont quelques secondes de retard : en vrai, on achète plus cher que ce qui est simulé (d'où `EXTRA_SLIPPAGE_PCT`).
+- Les prix DexScreener ont quelques secondes de retard : en vrai, on achète plus cher que simulé (d'où `EXTRA_SLIPPAGE_PCT`).
 - Les tokens encore sur la bonding curve pump.fun n'ont pas de liquidité affichée : ils sont ignorés.
-- Pas de détection de honeypot / freeze authority / concentration des holders : à ajouter avant tout passage en réel.
+- GitHub Actions n'est pas un serveur : les exécutions planifiées peuvent démarrer en retard, ce qui laisse parfois des trous de quelques minutes. Pour du 24/7 fiable, un Raspberry Pi ou un petit VPS est mieux.
 - Aucune exécution réelle : pas de wallet, pas de clé privée. C'est volontaire.

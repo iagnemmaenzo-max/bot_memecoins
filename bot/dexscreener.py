@@ -24,7 +24,7 @@ def _get(path):
 def latest_token_addresses(chain):
     """Tokens qui viennent de créer/mettre à jour leur profil (souvent des lancements)."""
     seen = []
-    for path in ("/token-profiles/latest/v1", "/token-boosts/latest/v1"):
+    for path in ("/token-profiles/latest/v1", "/token-boosts/latest/v1", "/token-boosts/top/v1"):
         for item in _get(path) or []:
             if item.get("chainId") == chain and item["tokenAddress"] not in seen:
                 seen.append(item["tokenAddress"])

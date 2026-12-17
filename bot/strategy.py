@@ -5,7 +5,9 @@ from . import config as C
 
 def snapshot(pair):
     """Extrait les chiffres utiles d'une paire DexScreener."""
-    txm5 = (pair.get("txns") or {}).get("m5") or {}
+    txns = pair.get("txns") or {}
+    txm5 = txns.get("m5") or {}
+    txh1 = txns.get("h1") or {}
     created = pair.get("pairCreatedAt") or 0
     return {
         "symbol": pair["baseToken"]["symbol"],
@@ -15,6 +17,8 @@ def snapshot(pair):
         "liquidity": (pair.get("liquidity") or {}).get("usd") or 0,
         "volume_h1": (pair.get("volume") or {}).get("h1") or 0,
         "change_h1": (pair.get("priceChange") or {}).get("h1") or 0,
+        "change_m5": (pair.get("priceChange") or {}).get("m5") or 0,
+        "txns_h1": txh1.get("buys", 0) + txh1.get("sells", 0),
         "buys_m5": txm5.get("buys", 0),
         "sells_m5": txm5.get("sells", 0),
         "fdv": pair.get("fdv") or 0,
@@ -36,6 +40,10 @@ def entry_reason(s):
         return "FDV trop haute"
     if not (C.MIN_CHANGE_H1_PCT <= s["change_h1"] <= C.MAX_CHANGE_H1_PCT):
         return "variation 1h hors plage"
+    if s["txns_h1"] < C.MIN_TXNS_H1:
+        return "trop peu de transactions"
+    if s["change_m5"] < C.MIN_CHANGE_M5_PCT:
+        return "en baisse sur 5 min"
     ratio = s["buys_m5"] / max(s["sells_m5"], 1)
     if ratio < C.MIN_BUY_SELL_RATIO_M5:
         return "pression vendeuse"

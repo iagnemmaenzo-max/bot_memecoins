@@ -22,6 +22,14 @@ MIN_BUY_SELL_RATIO_M5 = 1.2  # plus d'achats que de ventes sur 5 min
 MIN_CHANGE_H1_PCT = 0
 MAX_CHANGE_H1_PCT = 150      # déjà +150 % en 1 h : trop tard
 MAX_FDV_USD = 5_000_000
+MIN_TXNS_H1 = 150            # trop peu de transactions = volume probablement gonflé (wash trading)
+MIN_CHANGE_M5_PCT = 0        # on n'achète pas un token en train de chuter
+
+# --- Anti-arnaque (RugCheck, gratuit) : en cas de doute on n'achète pas ---
+RUGCHECK = True
+RUGCHECK_MAX_SCORE = 50      # score normalisé RugCheck (0 = propre, 100 = très risqué)
+RUGCHECK_MIN_LP_LOCKED = 80  # % de la liquidité verrouillée ou brûlée
+RUGCHECK_CACHE_MIN = 30
 
 # --- Sorties ---
 TAKE_PROFIT_PCT = 0.50       # +50 %
@@ -31,3 +39,4 @@ MAX_HOLD_MIN = 120
 RUG_LIQUIDITY_DROP = 0.5     # liquidité divisée par 2 => rug, on considère la mise perdue à 90 %
 
 DATA_DIR = "data"
+HISTORY_POINTS = 3000       # points de courbe gardés pour le tableau de bord

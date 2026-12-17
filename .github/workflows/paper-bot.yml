@@ -1,0 +1,51 @@
+# Fait tourner le bot en paper trading (argent fictif) sur GitHub Actions.
+# Chaque exécution dure ~55 min ; une nouvelle démarre chaque heure.
+# Les résultats sont enregistrés toutes les 5 min sur la branche `paper-data`,
+# que lit le tableau de bord (GitHub Pages).
+name: Paper bot
+
+on:
+  schedule:
+    - cron: "3 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: paper-bot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -r requirements.txt
+
+      - name: Récupérer l'état du portefeuille
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          if git fetch origin paper-data; then
+            git worktree add -B paper-data data origin/paper-data
+          else
+            git worktree add --orphan -b paper-data data
+          fi
+
+      - name: Trader (fictif) pendant 55 min
+        run: |
+          for i in $(seq 1 11); do
+            python -m bot.main --minutes 5 || true
+            cd data
+            git add -A
+            git commit -q -m "paper: mise à jour" || true
+            git push -q origin paper-data || echo "push raté, on réessaiera"
+            cd ..
+          done
