@@ -1,0 +1,58 @@
+"""Règles d'entrée et de sortie. C'est le seul fichier à modifier pour tester une idée."""
+import time
+from . import config as C
+
+
+def snapshot(pair):
+    """Extrait les chiffres utiles d'une paire DexScreener."""
+    txm5 = (pair.get("txns") or {}).get("m5") or {}
+    created = pair.get("pairCreatedAt") or 0
+    return {
+        "symbol": pair["baseToken"]["symbol"],
+        "dex": pair.get("dexId"),
+        "url": pair.get("url"),
+        "price": float(pair.get("priceUsd") or 0),
+        "liquidity": (pair.get("liquidity") or {}).get("usd") or 0,
+        "volume_h1": (pair.get("volume") or {}).get("h1") or 0,
+        "change_h1": (pair.get("priceChange") or {}).get("h1") or 0,
+        "buys_m5": txm5.get("buys", 0),
+        "sells_m5": txm5.get("sells", 0),
+        "fdv": pair.get("fdv") or 0,
+        "age_min": (time.time() * 1000 - created) / 60000 if created else 0,
+    }
+
+
+def entry_reason(s):
+    """Retourne None si on entre, sinon la raison du refus."""
+    if s["price"] <= 0:
+        return "pas de prix"
+    if s["liquidity"] < C.MIN_LIQUIDITY_USD:
+        return "liquidité trop faible (ou encore sur la bonding curve)"
+    if not (C.MIN_AGE_MIN <= s["age_min"] <= C.MAX_AGE_MIN):
+        return "âge hors plage"
+    if s["volume_h1"] < C.MIN_VOLUME_H1_USD:
+        return "volume trop faible"
+    if s["fdv"] > C.MAX_FDV_USD:
+        return "FDV trop haute"
+    if not (C.MIN_CHANGE_H1_PCT <= s["change_h1"] <= C.MAX_CHANGE_H1_PCT):
+        return "variation 1h hors plage"
+    ratio = s["buys_m5"] / max(s["sells_m5"], 1)
+    if ratio < C.MIN_BUY_SELL_RATIO_M5:
+        return "pression vendeuse"
+    return None
+
+
+def exit_reason(pos, s):
+    """Retourne la raison de sortie, ou None pour garder la position."""
+    if s["liquidity"] < pos["entry_liquidity"] * C.RUG_LIQUIDITY_DROP:
+        return "RUG"
+    change = s["price"] / pos["entry_price"] - 1
+    if change >= C.TAKE_PROFIT_PCT:
+        return "take profit"
+    if change <= -C.STOP_LOSS_PCT:
+        return "stop loss"
+    if s["price"] <= pos["peak_price"] * (1 - C.TRAILING_PCT) and pos["peak_price"] > pos["entry_price"]:
+        return "trailing stop"
+    if (time.time() - pos["opened_at"]) / 60 >= C.MAX_HOLD_MIN:
+        return "durée max"
+    return None
