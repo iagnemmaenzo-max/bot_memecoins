@@ -1,7 +1,8 @@
 """Tous les réglages du bot. Change-les ici, pas dans le code."""
 
 CHAIN = "solana"
-POLL_SECONDS = 30            # pause entre deux tours de boucle
+POLL_SECONDS = 30            # recherche de nouveaux tokens + contrôle complet (liquidité, rug)
+FAST_SECONDS = 3             # surveillance des positions ouvertes (prix Jupiter, temps réel)
 
 # --- Capital fictif ---
 START_BALANCE_USD = 1000.0

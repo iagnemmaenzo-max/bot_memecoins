@@ -63,3 +63,18 @@ class PaperTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FastCheckTest(unittest.TestCase):
+    def test_take_profit_caught_by_fast_check(self):
+        from unittest import mock
+        from bot import main
+        d = tempfile.mkdtemp()
+        C.DATA_DIR = d
+        paper.STATE, paper.TRADES, paper.STATUS = (os.path.join(d, f) for f in ("state.json", "trades.csv", "status.json"))
+        pf = paper.Paper()
+        pf.buy("MintX", {"symbol": "T", "url": "", "price": 1.0, "liquidity": 100_000, "mcap": 1e6, "pair": "P"})
+        with mock.patch.object(main.jupiter, "prices", return_value={"MintX": 1.7}):
+            main.fast_check(pf)
+        self.assertEqual(pf.positions, {})
+        self.assertEqual(paper.read_trades()[0]["reason"], "take profit")

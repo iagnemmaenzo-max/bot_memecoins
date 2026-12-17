@@ -2,9 +2,33 @@
 import time
 from . import config as C
 from . import rugcheck
+from . import jupiter
 from .dexscreener import latest_token_addresses, best_pairs
 from .paper import Paper
 from .strategy import snapshot, entry_reason, exit_reason
+
+
+def fast_check(pf):
+    """Toutes les 3 s : prix temps réel des positions ouvertes, pour ne pas rater un take profit.
+    La liquidité (détection de rug) reste vérifiée par le tour complet toutes les 30 s."""
+    if not pf.positions:
+        return
+    live = jupiter.prices(pf.positions)
+    sold = False
+    for addr, pos in list(pf.positions.items()):
+        price = live.get(addr)
+        if not price:
+            continue
+        s = {"price": price, "liquidity": pos.get("last_liquidity", pos["entry_liquidity"])}
+        pos["last_price"] = price
+        pos["peak_price"] = max(pos["peak_price"], price)
+        reason = exit_reason(pos, s)
+        if reason and reason != "RUG":
+            pf.sell(addr, s, reason)
+            sold = True
+    if sold:
+        pf.save()
+        pf.write_status(dict(sorted(pf.rejects.items(), key=lambda kv: -kv[1])[:12]))
 
 
 def tick(pf, verbose=False):
@@ -60,14 +84,19 @@ def main():
         print(f"[backfill] ignoré : {e!r}")
     end = time.time() + args.minutes * 60 if args.minutes else None
     print(f"Paper trading {C.CHAIN} - argent FICTIF - Ctrl+C pour arrêter")
+    next_full = 0
     while True:
         try:
-            tick(pf, args.verbose)
+            if time.time() >= next_full:
+                tick(pf, args.verbose)
+                next_full = time.time() + C.POLL_SECONDS
+            else:
+                fast_check(pf)
         except Exception as e:  # une erreur réseau ne doit pas tuer le bot
             print(f"[erreur] {e!r}")
-        if args.once or (end and time.time() + C.POLL_SECONDS > end):
+        if args.once or (end and time.time() + C.FAST_SECONDS > end):
             break
-        time.sleep(C.POLL_SECONDS)
+        time.sleep(C.FAST_SECONDS)
 
 
 if __name__ == "__main__":
