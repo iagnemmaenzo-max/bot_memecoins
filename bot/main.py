@@ -8,10 +8,12 @@ import time
 from . import config as C
 from . import rugcheck
 from . import jupiter
+from . import gecko
+from .strategies import DIP
 from .dexscreener import latest_token_addresses, best_pairs
 from .paper import Paper, write_status, strategy_dir
 from .strategies import STRATEGIES
-from .strategy import snapshot, entry_reason, exit_reason
+from .strategy import snapshot, entry_reason, exit_reason, holders_reason
 
 
 def migrate():
@@ -63,6 +65,19 @@ def fast_check(books, start):
         write_status(books, start)
 
 
+def with_high(s):
+    """Ajoute le plus haut des dernières 48 h, seulement si le reste du filtre « repli » passe
+    (chaque appel GeckoTerminal compte : ~30 par minute au maximum)."""
+    s = {**s, "high": s["price"] * 2}  # plus haut fictif pour tester les autres critères d'abord
+    if entry_reason(s, {"ENTRY": "repli"}) is not None:
+        return {**s, "high": None}
+    high = gecko.highest_price(s["pair"])
+    out = {**s, "high": high}
+    if high:
+        out["target_price"] = high * DIP["TARGET_OF_HIGH"]
+    return out
+
+
 def tick(books, start, verbose=False):
     # 1. Mettre à jour les positions ouvertes (une seule requête pour toutes les stratégies)
     pairs = best_pairs(C.CHAIN, list({a for b in books for a in b.positions}))
@@ -78,23 +93,36 @@ def tick(books, start, verbose=False):
             pos["peak_price"] = max(pos["peak_price"], s["price"])
             b.handle_exit(addr, s, exit_reason(pos, s, b.strat))
 
-    # 2. Chercher de nouvelles entrées : même scan, chaque stratégie décide pour elle
-    candidates = [a for a in latest_token_addresses(C.CHAIN) if any(a not in b.seen for b in books)]
-    rug = {}  # RugCheck une seule fois par token
-    for addr, pair in best_pairs(C.CHAIN, candidates).items():
-        s = snapshot(pair)
-        for b in books:
+    # 2. Chercher de nouvelles entrées : chaque stratégie lit sa source, puis décide pour elle
+    sources = {}
+    dex_books = [b for b in books if b.p("SOURCE", "dexscreener") == "dexscreener"]
+    if dex_books:
+        candidates = [a for a in latest_token_addresses(C.CHAIN) if any(a not in b.seen for b in dex_books)]
+        sources["dexscreener"] = [snapshot(p) for p in best_pairs(C.CHAIN, candidates).values()]
+    if any(b.p("SOURCE") == "migrations" for b in books):
+        sources["migrations"] = gecko.migrated_pools()
+    rug, hold = {}, {}  # RugCheck une seule fois par token
+    for b in books:
+        for s in sources.get(b.p("SOURCE", "dexscreener"), []):
+            addr = s["mint"]
             if addr in b.seen or len(b.positions) >= C.MAX_OPEN_POSITIONS:
                 continue
+            if b.strat.get("ENTRY") == "repli":
+                s = with_high(s)
             refus = entry_reason(s, b.strat)
             if refus is None:
-                if addr not in rug:
-                    rug[addr] = rugcheck.check(addr)
-                refus = rug[addr]
+                if b.strat.get("ENTRY"):  # stratégies des vidéos : contrôle des holders
+                    if addr not in hold:
+                        hold[addr] = holders_reason(rugcheck.holders(addr))
+                    refus = hold[addr]
+                else:
+                    if addr not in rug:
+                        rug[addr] = rugcheck.check(addr)
+                    refus = rug[addr]
             if refus is None:
                 b.buy(addr, s)
             else:
-                key = refus.split(" (")[0]
+                key = refus.split(" (")[0] if not refus.startswith("volume fabriqué") else refus
                 b.rejects[key] = b.rejects.get(key, 0) + 1
                 if verbose:
                     print(f"  [{b.strat['id']}] ignoré {s['symbol']:<12} {refus}")

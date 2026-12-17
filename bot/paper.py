@@ -94,6 +94,8 @@ class Paper:
             "entry_mcap": s.get("mcap") or 0,
             "realized": 0.0,  # déjà encaissé par une vente partielle
         }
+        if s.get("target_price"):  # stratégie « repli » : vendre près de l'ancien plus haut
+            self.positions[addr]["target_price"] = s["target_price"]
         self.seen.add(addr)
         print(f"  [{self.strat['id']}] ACHAT  {s['symbol']:<12} {size:.2f}$ @ {fill:.8g} (slippage {slip:.1%})")
         return True
@@ -160,6 +162,10 @@ class Paper:
         self.history.append([int(time.time()), round(self.equity(), 2)])
         self.history = self.history[-C.HISTORY_POINTS:]
 
+    def min_liquidity(self):
+        from .strategies import TRENCH, DIP
+        return {"trencheurs": TRENCH, "repli": DIP}.get(self.p("ENTRY", ""), {}).get("MIN_LIQUIDITY_USD", C.MIN_LIQUIDITY_USD)
+
     def status(self, compare_start):
         """Résumé lu par le tableau de bord (docs/index.html)."""
         trades = read_trades(self.trades_path)
@@ -208,9 +214,10 @@ class Paper:
             "rules": {
                 "position": C.POSITION_USD, "tp": self.p("TAKE_PROFIT_PCT"), "sl": self.p("STOP_LOSS_PCT"),
                 "trailing": self.p("TRAILING_PCT"), "max_hold": self.p("MAX_HOLD_MIN"),
-                "fee": C.FEE_PCT, "min_liquidity": C.MIN_LIQUIDITY_USD,
+                "fee": C.FEE_PCT, "min_liquidity": self.min_liquidity(),
                 "partial_tp": self.p("PARTIAL_TP_PCT", 0), "partial_fraction": self.p("PARTIAL_FRACTION", 0),
                 "min_mcap": self.p("MIN_MCAP_USD", 0), "max_mcap": self.p("MAX_MCAP_USD", 0),
+                "source": self.p("SOURCE", "dexscreener"), "entry": self.p("ENTRY", ""),
             },
         }
 

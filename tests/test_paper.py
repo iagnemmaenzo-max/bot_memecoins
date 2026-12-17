@@ -143,3 +143,46 @@ class FastCheckTest(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VideoStrategiesTest(unittest.TestCase):
+    def snap(self, **kw):
+        s = {"price": 1.0, "age_min": 40, "liquidity": 30_000, "mcap": 80_000, "buyers_h1": 300,
+             "volume_h1": 60_000, "volume_h24": 120_000, "change_m5": 2, "change_h1": 50,
+             "txns_h1": 900, "buys_m5": 20, "sells_m5": 10, "fdv": 80_000}
+        s.update(kw)
+        return s
+
+    def test_trencheurs(self):
+        st = STRAT["trencheurs"]
+        self.assertIsNone(entry_reason(self.snap(), st))
+        self.assertEqual(entry_reason(self.snap(age_min=400), st), "migré depuis plus de 3 h")
+        self.assertEqual(entry_reason(self.snap(buyers_h1=22), st), "trop peu d'acheteurs")
+        # beaucoup de volume pour peu d'acheteurs : volume fabriqué (cas SuperPNUT)
+        self.assertIn("fabriqué", entry_reason(self.snap(volume_h1=900_000, buyers_h1=100), st))
+        self.assertEqual(entry_reason(self.snap(volume_h24=10_000), st), "volume inférieur à la market cap")
+
+    def test_holders(self):
+        from bot.strategy import holders_reason
+        ok = {"top1": 2, "top10": 20, "dev": 0, "insiders": 0, "danger": []}
+        self.assertIsNone(holders_reason(ok))
+        self.assertEqual(holders_reason({**ok, "top1": 9}), "un holder a plus de 5 %")
+        self.assertEqual(holders_reason({**ok, "dev": 8}), "le créateur garde plus de 5 %")
+        self.assertEqual(holders_reason(None), "RugCheck indisponible")
+
+    def test_repli(self):
+        st = STRAT["repli"]
+        base = self.snap(age_min=600, mcap=800_000, liquidity=90_000, buyers_h1=200, volume_h1=50_000)
+        self.assertIsNone(entry_reason({**base, "high": 2.0}, st))           # -50 %
+        self.assertEqual(entry_reason({**base, "high": 1.2}, st), "pas assez retombé")
+        self.assertEqual(entry_reason({**base, "high": 4.0}, st), "trop retombé (narratif mort ?)")
+        pos = {"entry_price": 1.0, "peak_price": 1.0, "entry_liquidity": 90_000,
+               "opened_at": time.time(), "target_price": 1.8}
+        self.assertEqual(exit_reason(pos, {"price": 1.85, "liquidity": 90_000}, st), "retour vers le plus haut")
+
+    def test_rr_has_no_trailing(self):
+        st = STRAT["rr-1-10"]
+        pos = {"entry_price": 1.0, "peak_price": 3.0, "entry_liquidity": 90_000, "opened_at": time.time()}
+        self.assertIsNone(exit_reason(pos, {"price": 1.2, "liquidity": 90_000}, st))
+        self.assertEqual(exit_reason(pos, {"price": 0.6, "liquidity": 90_000}, st), "stop loss")
+        self.assertEqual(exit_reason(pos, {"price": 4.6, "liquidity": 90_000}, st), "take profit")

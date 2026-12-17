@@ -112,6 +112,7 @@ h2{font-size:17px;font-weight:600}
 .chips::-webkit-scrollbar{display:none}
 .chip{min-height:44px;padding:0 var(--s4);border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .2s var(--ease),border-color .2s var(--ease)}
 .chip:hover{border-color:var(--border-2)}
+.chips .chip{flex:none}
 .chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
 .strat-bar{margin-bottom:var(--s4)}
 .strat-bar .chip small{font-weight:600;margin-left:6px;opacity:.85}
@@ -344,7 +345,7 @@ const parseUTC = s => s ? new Date(s.replace(' ', 'T') + ':00Z') : null;
 const fdt = d => d && !isNaN(d) ? d.toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : 'n/d';
 const ago = s => { const m = Math.round((Date.now() / 1000 - s) / 60); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 const dur = m => { m = Math.round(+m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-const reasons = {'take profit': 'Take profit', 'stop loss': 'Stop loss', 'trailing stop': 'Trailing stop', 'durée max': 'Durée max', 'RUG': 'Rug', 'stop au prix d\'achat': 'Stop au prix d’achat'};
+const reasons = {'take profit': 'Take profit', 'stop loss': 'Stop loss', 'trailing stop': 'Trailing stop', 'durée max': 'Durée max', 'RUG': 'Rug', 'stop au prix d\'achat': 'Stop au prix d’achat', 'retour vers le plus haut': 'Retour vers le plus haut'};
 const icon = (id, s = 16) => `<svg width="${s}" height="${s}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const VIEWS = ['apercu', 'positions', 'trades', 'bot'];
 
@@ -472,8 +473,9 @@ function render() {
   const rj = Object.entries(d.rejects || {}), mx = Math.max(1, ...rj.map(r => r[1]));
   $('rejects').innerHTML = rj.length ? rj.map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><span class="num muted">${nf(v, 0)}</span><span class="track"><span class="fill" style="transform:scaleX(${(v / mx).toFixed(3)})"></span></span></div>`).join('') : '<p class="note">Rien pour l’instant.</p>';
   const r = d.rules;
-  $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', pct(r.tp)], ['Stop loss', '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', nf(r.trailing * 100, 0) + ' %'],
-    ['Durée max', dur(r.max_hold)], ['Frais par ordre', nf(r.fee * 100, 1) + ' %'], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', 'RugCheck'],
+  $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', r.entry === 'repli' ? 'près de l’ancien plus haut' : r.tp >= 9 ? '×10' : pct(r.tp)], ['Stop loss', '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', r.trailing >= 1 ? 'aucun' : nf(r.trailing * 100, 0) + ' %'],
+    ['Durée max', dur(r.max_hold)], ['Frais par ordre', nf(r.fee * 100, 1) + ' %'], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', r.entry ? 'RugCheck + holders' : 'RugCheck'],
+    ['Source des tokens', r.source === 'migrations' ? 'Migrations pump.fun' : 'Mis en avant DexScreener'],
     ...(r.partial_tp ? [['Vente partielle', `${nf(r.partial_fraction * 100, 0)} % à ${pct(r.partial_tp)}`], ['Après la vente partielle', 'stop au prix d’achat']] : []),
     ...(r.min_mcap || r.max_mcap ? [['Market cap à l’achat', `${mc(r.min_mcap)} à ${mc(r.max_mcap)}`]] : [])]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');

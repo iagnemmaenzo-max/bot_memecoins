@@ -40,6 +40,12 @@ Le bot fait un seul scan et le donne à trois portefeuilles fictifs de 1 000 $ c
 - **Vente en deux fois** : vend la moitié à +30 %, puis stop au prix d'achat sur le reste, trailing 20 %, take profit +150 %.
 - **Plage de market cap** : mêmes règles que l'actuelle, mais n'achète qu'entre 100 k $ et 2 M $ de market cap.
 
+Trois autres stratégies viennent des vidéos YouTube de décembre 2026 (analyse : `docs/recherche/videos-memecoin.html`). Elles ne prennent pas les tokens mis en avant contre paiement sur DexScreener : elles partent des tokens pump.fun qui viennent de migrer sur PumpSwap (GeckoTerminal), et vérifient la répartition des holders avec RugCheck.
+
+- **Filtres des trencheurs** : migré depuis moins de 3 h, market cap 30 k $ à 3 M $, au moins 80 acheteurs uniques en 1 h, pas de volume fabriqué, volume ≥ market cap, top holder ≤ 5 %, top 10 ≤ 35 %, créateur ≤ 5 %, insiders ≤ 20 %. Stop −25 %, moitié vendue à ×2, puis stop au prix d'achat et trailing 30 %.
+- **Achat sur repli** : market cap ≥ 500 k $, retombé de 35 à 60 % sous le plus haut des 48 h, encore du volume. Stop −30 %, vente à 90 % de l'ancien plus haut, trailing 20 %.
+- **Risque/gain 1:10** : entrées des trencheurs, stop −35 %, objectif +350 %, rien entre les deux.
+
 Chaque portefeuille a son dossier `data/strategies/<id>/`. Le comparatif du tableau de bord ne compte que les trades ouverts depuis le lancement en parallèle. Bilan en ligne de commande : `python -m bot.stats`.
 
 ## Fichiers
@@ -52,6 +58,7 @@ Chaque portefeuille a son dossier `data/strategies/<id>/`. Le comparatif du tabl
 | `bot/backfill.py` | reconstitue les market caps des anciens trades (historique Git + GeckoTerminal) |
 | `bot/rugcheck.py` | contrôle anti-arnaque (holders concentrés, liquidité non verrouillée…) |
 | `bot/paper.py` | portefeuille fictif, frais, slippage, export pour le tableau de bord |
+| `bot/gecko.py` | source « migrations » : tokens pump.fun passés sur PumpSwap (GeckoTerminal) |
 | `bot/dexscreener.py` | données de marché (API publique, sans clé) |
 | `docs/index.html` | tableau de bord mobile (aperçu, positions, trades avec MC d'achat/vente/plus haut, bot) |
 | `.claude/skills/` | skills de design installés (Hallmark, UI/UX Pro Max) |
