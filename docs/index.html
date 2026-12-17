@@ -69,7 +69,7 @@ footer{padding:24px 0 40px;font-size:13px;color:var(--mute)}
   <section><h2>Derniers trades</h2>
     <table class="stack"><thead><tr><th>Date</th><th>Token</th><th>Sortie</th><th>Durée</th><th>Résultat</th></tr></thead><tbody id="trades"></tbody></table><p class="empty" id="notrades" hidden>Pas encore de trade clôturé.</p>
   </section>
-  <section><h2>Pourquoi il n'achète pas</h2><p class="note">Tokens refusés depuis le début de la simulation, par motif. La plupart des lancements sont écartés : c'est normal.</p><div class="rej" id="rejects"></div></section>
+  <section><h2>Pourquoi il n'achète pas</h2><p class="note">Refus cumulés depuis le début, par motif (un même token est revérifié toutes les 30 s). La plupart des lancements sont écartés : c'est normal.</p><div class="rej" id="rejects"></div></section>
   <section><h2>Règles en cours</h2><div class="rules" id="rules"></div></section>
   <p><button id="reload">Actualiser</button></p>
 </main>
