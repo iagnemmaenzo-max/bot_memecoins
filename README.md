@@ -32,12 +32,23 @@ python -m unittest            # tests
 
 Les données vont dans `data/` (`state.json`, `trades.csv`, `status.json`). Supprimer `data/` remet le portefeuille à zéro.
 
+## Trois stratégies en parallèle
+
+Le bot fait un seul scan et le donne à trois portefeuilles fictifs de 1 000 $ chacun :
+
+- **Actuelle** : take profit +50 %, stop −25 %, trailing 20 %, 2 h max.
+- **Vente en deux fois** : vend la moitié à +30 %, puis stop au prix d'achat sur le reste, trailing 20 %, take profit +150 %.
+- **Plage de market cap** : mêmes règles que l'actuelle, mais n'achète qu'entre 100 k $ et 2 M $ de market cap.
+
+Chaque portefeuille a son dossier `data/strategies/<id>/`. Le comparatif du tableau de bord ne compte que les trades ouverts depuis le lancement en parallèle. Bilan en ligne de commande : `python -m bot.stats`.
+
 ## Fichiers
 
 | Fichier | Rôle |
 |---|---|
 | `bot/config.py` | tous les réglages (mise, frais, filtres, TP/SL, RugCheck) |
-| `bot/strategy.py` | règles d'entrée et de sortie, **le fichier à modifier pour tester une idée** |
+| `bot/strategies.py` | les stratégies qui tournent en parallèle, **le fichier à modifier pour tester une idée** |
+| `bot/strategy.py` | règles d'entrée et de sortie communes |
 | `bot/backfill.py` | reconstitue les market caps des anciens trades (historique Git + GeckoTerminal) |
 | `bot/rugcheck.py` | contrôle anti-arnaque (holders concentrés, liquidité non verrouillée…) |
 | `bot/paper.py` | portefeuille fictif, frais, slippage, export pour le tableau de bord |

@@ -1,6 +1,7 @@
 """Règles d'entrée et de sortie. C'est le seul fichier à modifier pour tester une idée."""
 import time
 from . import config as C
+from .strategies import param
 
 
 def snapshot(pair):
@@ -29,7 +30,7 @@ def snapshot(pair):
     }
 
 
-def entry_reason(s):
+def entry_reason(s, strat=None):
     """Retourne None si on entre, sinon la raison du refus."""
     if s["price"] <= 0:
         return "pas de prix"
@@ -50,20 +51,31 @@ def entry_reason(s):
     ratio = s["buys_m5"] / max(s["sells_m5"], 1)
     if ratio < C.MIN_BUY_SELL_RATIO_M5:
         return "pression vendeuse"
+    lo, hi = param(strat, "MIN_MCAP_USD", 0), param(strat, "MAX_MCAP_USD", 0)
+    if lo and s.get("mcap", 0) < lo:
+        return "market cap trop basse"
+    if hi and s.get("mcap", 0) > hi:
+        return "market cap trop haute"
     return None
 
 
-def exit_reason(pos, s):
-    """Retourne la raison de sortie, ou None pour garder la position."""
+def exit_reason(pos, s, strat=None):
+    """Retourne la raison de sortie, "partial" pour une vente partielle, ou None pour garder."""
     if s["liquidity"] < pos["entry_liquidity"] * C.RUG_LIQUIDITY_DROP:
         return "RUG"
     change = s["price"] / pos["entry_price"] - 1
-    if change >= C.TAKE_PROFIT_PCT:
+    partial = param(strat, "PARTIAL_TP_PCT", 0)
+    if partial and not pos.get("partial_done") and change >= partial:
+        return "partial"
+    if change >= param(strat, "TAKE_PROFIT_PCT"):
         return "take profit"
-    if change <= -C.STOP_LOSS_PCT:
+    if pos.get("partial_done"):
+        if s["price"] <= pos["entry_price"]:
+            return "stop au prix d'achat"
+    elif change <= -param(strat, "STOP_LOSS_PCT"):
         return "stop loss"
-    if s["price"] <= pos["peak_price"] * (1 - C.TRAILING_PCT) and pos["peak_price"] > pos["entry_price"]:
+    if s["price"] <= pos["peak_price"] * (1 - param(strat, "TRAILING_PCT")) and pos["peak_price"] > pos["entry_price"]:
         return "trailing stop"
-    if (time.time() - pos["opened_at"]) / 60 >= C.MAX_HOLD_MIN:
+    if (time.time() - pos["opened_at"]) / 60 >= param(strat, "MAX_HOLD_MIN"):
         return "durée max"
     return None

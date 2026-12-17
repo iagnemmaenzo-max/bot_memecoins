@@ -1,28 +1,27 @@
-"""Portefeuille fictif : simule les achats/ventes avec frais et slippage réalistes."""
+"""Portefeuille fictif : simule les achats/ventes avec frais et slippage réalistes.
+Un portefeuille par stratégie, chacun dans data/strategies/<id>/."""
 import csv
 import json
 import os
 import time
 from . import config as C
+from .strategies import param
 
-STATE = os.path.join(C.DATA_DIR, "state.json")
-TRADES = os.path.join(C.DATA_DIR, "trades.csv")
-STATUS = os.path.join(C.DATA_DIR, "status.json")
 FIELDS = ["date", "symbol", "reason", "cost", "proceeds", "pnl", "minutes", "url",
           "mint", "pair", "opened", "entry_price", "exit_price", "entry_mcap", "exit_mcap", "peak_mcap",
-          "entry_liquidity", "exit_liquidity", "source"]
+          "entry_liquidity", "exit_liquidity", "partial_mcap", "source"]
 
 
-def read_trades():
-    if not os.path.exists(TRADES):
+def read_trades(path):
+    if not os.path.exists(path):
         return []
-    with open(TRADES) as f:
+    with open(path) as f:
         return list(csv.DictReader(f))
 
 
-def write_trades(rows):
+def write_trades(rows, path):
     """Réécrit tout le fichier (sert aussi à migrer les anciennes colonnes)."""
-    with open(TRADES, "w", newline="") as f:
+    with open(path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         w.writeheader()
         for r in rows:
@@ -40,12 +39,20 @@ def price_impact(size_usd, liquidity_usd):
     return size_usd / (reserve + size_usd)
 
 
+def strategy_dir(strat_id):
+    return os.path.join(C.DATA_DIR, "strategies", strat_id)
+
+
 class Paper:
-    def __init__(self):
-        os.makedirs(C.DATA_DIR, exist_ok=True)
+    def __init__(self, strat=None):
+        self.strat = strat or {"id": "actuelle", "name": "Actuelle", "desc": ""}
+        self.dir = strategy_dir(self.strat["id"])
+        self.state_path = os.path.join(self.dir, "state.json")
+        self.trades_path = os.path.join(self.dir, "trades.csv")
+        os.makedirs(self.dir, exist_ok=True)
         st = {}
-        if os.path.exists(STATE):
-            with open(STATE) as f:
+        if os.path.exists(self.state_path):
+            with open(self.state_path) as f:
                 st = json.load(f)
         self.balance = st.get("balance", C.START_BALANCE_USD)
         self.positions = st.get("positions", {})
@@ -56,8 +63,11 @@ class Paper:
         self.started_at = st.get("started_at", time.time())
         self.rejects = st.get("rejects", {})  # pourquoi les tokens sont refusés
 
+    def p(self, key, default=None):
+        return param(self.strat, key, default)
+
     def save(self):
-        with open(STATE, "w") as f:
+        with open(self.state_path, "w") as f:
             json.dump({"balance": self.balance, "positions": self.positions,
                        "seen": sorted(self.seen), "fees_paid": self.fees_paid,
                        "slippage_paid": self.slippage_paid, "history": self.history,
@@ -82,28 +92,43 @@ class Paper:
             # supply = mcap / prix : permet de convertir n'importe quel prix en market cap
             "supply": (s.get("mcap") or 0) / s["price"] if s["price"] else 0,
             "entry_mcap": s.get("mcap") or 0,
+            "realized": 0.0,  # déjà encaissé par une vente partielle
         }
         self.seen.add(addr)
-        print(f"  ACHAT  {s['symbol']:<12} {size:.2f}$ @ {fill:.8g} (slippage {slip:.1%})")
+        print(f"  [{self.strat['id']}] ACHAT  {s['symbol']:<12} {size:.2f}$ @ {fill:.8g} (slippage {slip:.1%})")
         return True
 
-    def sell(self, addr, s, reason):
-        pos = self.positions.pop(addr)
-        gross = pos["tokens"] * s["price"]
-        if reason == "RUG":
-            gross *= 0.1  # en vrai on revend rarement quelque chose après un rug
+    def _execute_sale(self, tokens, s, rug=False):
+        """Vend `tokens` au prix de s, frais et slippage compris. Retourne le montant encaissé."""
+        gross = tokens * s["price"] * (0.1 if rug else 1)  # après un rug on revend rarement quelque chose
         slip = price_impact(gross, max(s["liquidity"], 1)) + C.EXTRA_SLIPPAGE_PCT
         after_slip = gross * (1 - slip)
         proceeds = max(after_slip * (1 - C.FEE_PCT) - C.FIXED_FEE_USD, 0)
         self.slippage_paid += gross - after_slip
         self.fees_paid += after_slip * C.FEE_PCT + C.FIXED_FEE_USD
         self.balance += proceeds
+        return proceeds
+
+    def sell_part(self, addr, s):
+        """Vente partielle (stratégie « vente en deux fois »)."""
+        pos = self.positions[addr]
+        part = pos["tokens"] * self.p("PARTIAL_FRACTION", 0.5)
+        got = self._execute_sale(part, s)
+        pos["tokens"] -= part
+        pos["realized"] = pos.get("realized", 0) + got
+        pos["partial_done"] = True
+        pos["partial_mcap"] = s["price"] * pos.get("supply", 0)
+        print(f"  [{self.strat['id']}] VENTE PARTIELLE {pos['symbol']:<12} +{got:.2f}$")
+
+    def sell(self, addr, s, reason):
+        pos = self.positions.pop(addr)
+        proceeds = self._execute_sale(pos["tokens"], s, rug=(reason == "RUG")) + pos.get("realized", 0)
         pnl = proceeds - pos["cost"]
         held = (time.time() - pos["opened_at"]) / 60
-        print(f"  VENTE  {pos['symbol']:<12} {reason:<13} PnL {pnl:+.2f}$ ({pnl / pos['cost']:+.1%}) après {held:.0f} min")
+        print(f"  [{self.strat['id']}] VENTE  {pos['symbol']:<12} {reason:<13} PnL {pnl:+.2f}$ ({pnl / pos['cost']:+.1%}) après {held:.0f} min")
         supply = pos.get("supply") or 0
         peak_market = max(pos["peak_price"], s["price"])
-        rows = read_trades()
+        rows = read_trades(self.trades_path)
         rows.append({
             "date": fmt_time(time.time()), "symbol": pos["symbol"], "reason": reason,
             "cost": round(pos["cost"], 2), "proceeds": round(proceeds, 2), "pnl": round(pnl, 2),
@@ -113,9 +138,20 @@ class Paper:
             "entry_mcap": round(pos.get("entry_mcap", 0)), "exit_mcap": round(s["price"] * supply),
             "peak_mcap": round(peak_market * supply),
             "entry_liquidity": round(pos["entry_liquidity"]), "exit_liquidity": round(s["liquidity"]),
+            "partial_mcap": round(pos["partial_mcap"]) if pos.get("partial_mcap") else "",
             "source": "live",
         })
-        write_trades(rows)
+        write_trades(rows, self.trades_path)
+
+    def handle_exit(self, addr, s, reason):
+        """Applique une décision de exit_reason. Retourne True si quelque chose a été vendu."""
+        if not reason:
+            return False
+        if reason == "partial":
+            self.sell_part(addr, s)
+        else:
+            self.sell(addr, s, reason)
+        return True
 
     def equity(self):
         return self.balance + sum(p["tokens"] * p["last_price"] for p in self.positions.values())
@@ -124,14 +160,18 @@ class Paper:
         self.history.append([int(time.time()), round(self.equity(), 2)])
         self.history = self.history[-C.HISTORY_POINTS:]
 
-    def write_status(self, rejects):
-        """Fichier lu par le tableau de bord (docs/index.html)."""
-        trades = read_trades()
+    def status(self, compare_start):
+        """Résumé lu par le tableau de bord (docs/index.html)."""
+        trades = read_trades(self.trades_path)
         pnls = [float(t["pnl"]) for t in trades]
-        status = {
-            "updated_at": int(time.time()),
+        # comparatif : seulement ce qui a été ouvert depuis le lancement des stratégies en parallèle
+        since = fmt_time(compare_start)
+        cmp_trades = [float(t["pnl"]) for t in trades if (t.get("opened") or t["date"]) >= since]
+        open_pnl = sum(p["tokens"] * p["last_price"] + p.get("realized", 0) - p["cost"]
+                       for p in self.positions.values() if p["opened_at"] >= compare_start)
+        return {
+            "id": self.strat["id"], "name": self.strat["name"], "short": self.strat.get("short", self.strat["name"]), "desc": self.strat.get("desc", ""),
             "started_at": int(self.started_at),
-            "chain": C.CHAIN,
             "start_balance": C.START_BALANCE_USD,
             "cash": round(self.balance, 2),
             "equity": round(self.equity(), 2),
@@ -144,25 +184,40 @@ class Paper:
                 "best": max(pnls, default=0),
                 "worst": min(pnls, default=0),
             },
+            "compare": {
+                "trades": len(cmp_trades), "wins": sum(p > 0 for p in cmp_trades),
+                "pnl": round(sum(cmp_trades), 2), "open_pnl": round(open_pnl, 2),
+                "open": sum(1 for p in self.positions.values() if p["opened_at"] >= compare_start),
+            },
             "positions": [
                 {"symbol": p["symbol"], "url": p["url"], "cost": p["cost"], "mint": p.get("mint", a), "pair": p.get("pair", ""),
                  "opened": fmt_time(p["opened_at"]), "entry_mcap": round(p.get("entry_mcap", 0)),
                  "mcap": round(p["last_price"] * p.get("supply", 0)),
                  "peak_mcap": round(p["peak_price"] * p.get("supply", 0)),
+                 "partial_mcap": round(p["partial_mcap"]) if p.get("partial_mcap") else 0,
+                 "realized": round(p.get("realized", 0), 2),
                  "liquidity": round(p.get("last_liquidity", p["entry_liquidity"])),
-                 "value": round(p["tokens"] * p["last_price"], 2),
+                 "value": round(p["tokens"] * p["last_price"] + p.get("realized", 0), 2),
                  "change": round(p["last_price"] / p["entry_price"] - 1, 4),
                  "minutes": round((time.time() - p["opened_at"]) / 60)}
                 for a, p in self.positions.items()
             ],
             "trades": trades[-100:][::-1],
-            "rejects": rejects,
+            "rejects": dict(sorted(self.rejects.items(), key=lambda kv: -kv[1])[:12]),
             "history": self.history,
             "rules": {
-                "position": C.POSITION_USD, "tp": C.TAKE_PROFIT_PCT, "sl": C.STOP_LOSS_PCT,
-                "trailing": C.TRAILING_PCT, "max_hold": C.MAX_HOLD_MIN,
+                "position": C.POSITION_USD, "tp": self.p("TAKE_PROFIT_PCT"), "sl": self.p("STOP_LOSS_PCT"),
+                "trailing": self.p("TRAILING_PCT"), "max_hold": self.p("MAX_HOLD_MIN"),
                 "fee": C.FEE_PCT, "min_liquidity": C.MIN_LIQUIDITY_USD,
+                "partial_tp": self.p("PARTIAL_TP_PCT", 0), "partial_fraction": self.p("PARTIAL_FRACTION", 0),
+                "min_mcap": self.p("MIN_MCAP_USD", 0), "max_mcap": self.p("MAX_MCAP_USD", 0),
             },
         }
-        with open(STATUS, "w") as f:
-            json.dump(status, f)
+
+
+def write_status(books, compare_start):
+    """data/status.json : les stratégies, classées par le tableau de bord."""
+    out = {"updated_at": int(time.time()), "chain": C.CHAIN, "compare_start": int(compare_start),
+           "strategies": [b.status(compare_start) for b in books]}
+    with open(os.path.join(C.DATA_DIR, "status.json"), "w") as f:
+        json.dump(out, f)

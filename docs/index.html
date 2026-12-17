@@ -113,6 +113,18 @@ h2{font-size:17px;font-weight:600}
 .chip{min-height:44px;padding:0 var(--s4);border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background-color .2s var(--ease),border-color .2s var(--ease)}
 .chip:hover{border-color:var(--border-2)}
 .chip[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.strat-bar{margin-bottom:var(--s4)}
+.strat-bar .chip small{font-weight:600;margin-left:6px;opacity:.85}
+.rank{display:grid;gap:var(--s2)}
+.rank-row{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px var(--s3);align-items:center;padding:var(--s3) var(--s4);min-height:64px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+.rank-row:hover{border-color:var(--border-2)}
+.rank-row[aria-pressed=true]{border-color:var(--primary);background:var(--primary-soft)}
+.rank-row .pos{grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-3);color:var(--text-2)}
+.rank-row:first-child .pos{background:var(--primary);color:var(--on-primary)}
+.rank-row .nm{font-weight:600}
+.rank-row .v{text-align:right;font-weight:600;white-space:nowrap}
+.rank-row .d{font-size:13px;color:var(--muted)}
+.rank-row .d2{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}
 .summary{display:flex;gap:var(--s4);flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .summary b{color:var(--text);font-weight:600}
 .summary b.up{color:var(--up)} .summary b.down{color:var(--down)}
@@ -239,12 +251,18 @@ footer{padding:var(--s6) var(--s4) var(--s8);font-size:13px;color:var(--muted);t
   <main>
     <div class="alert" id="err" role="alert" hidden><svg width="20" height="20" aria-hidden="true"><use href="#i-alert"/></svg><span id="err-t"></span></div>
     <noscript><p class="alert">Cette page a besoin de JavaScript pour lire les données du bot.</p></noscript>
+    <div class="chips strat-bar" role="group" aria-label="Stratégie affichée" id="strats" hidden></div>
 
     <section class="view" id="v-apercu" aria-labelledby="t-apercu">
       <h1 class="sr" id="t-apercu">Aperçu</h1>
+      <div class="card" id="cmp-card" hidden>
+        <div class="card-h"><h2>Comparatif des stratégies</h2><span class="sub" id="cmp-sub"></span></div>
+        <div class="rank" id="cmp"></div>
+        <p class="note" style="margin-top:var(--s3)">Mêmes tokens scannés, même mise de 50 $, chacune avec son propre portefeuille fictif. Résultat = trades fermés + positions encore ouvertes. Touchez une stratégie pour l’afficher.</p>
+      </div>
       <div class="ov-grid">
         <div class="card hero">
-          <div class="label">Valeur du portefeuille (argent fictif)</div>
+          <div class="label">Valeur du portefeuille <span id="strat-name"></span>(argent fictif)</div>
           <div class="equity num"><span id="equity" class="sk">0 000,00 $</span></div>
           <span class="delta num" id="delta"></span>
           <div class="meta" id="meta">&nbsp;</div>
@@ -283,6 +301,10 @@ footer{padding:var(--s6) var(--s4) var(--s8);font-size:13px;color:var(--muted);t
 
     <section class="view" id="v-bot" aria-labelledby="t-bot" hidden>
       <h1 id="t-bot">Le bot</h1>
+      <div class="card" id="strat-card" hidden>
+        <div class="card-h"><h2 id="strat-title">Stratégie</h2></div>
+        <p class="note" id="strat-desc"></p>
+      </div>
       <div class="card">
         <div class="card-h"><h2>Pourquoi il n’achète pas</h2></div>
         <p class="note" style="margin-bottom:var(--s4)">Refus cumulés par motif. Un même token est revérifié toutes les 30 s, donc les chiffres montent vite. Écarter la plupart des lancements est voulu.</p>
@@ -322,7 +344,7 @@ const parseUTC = s => s ? new Date(s.replace(' ', 'T') + ':00Z') : null;
 const fdt = d => d && !isNaN(d) ? d.toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : 'n/d';
 const ago = s => { const m = Math.round((Date.now() / 1000 - s) / 60); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 const dur = m => { m = Math.round(+m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-const reasons = {'take profit': 'Take profit', 'stop loss': 'Stop loss', 'trailing stop': 'Trailing stop', 'durée max': 'Durée max', 'RUG': 'Rug'};
+const reasons = {'take profit': 'Take profit', 'stop loss': 'Stop loss', 'trailing stop': 'Trailing stop', 'durée max': 'Durée max', 'RUG': 'Rug', 'stop au prix d\'achat': 'Stop au prix d’achat'};
 const icon = (id, s = 16) => `<svg width="${s}" height="${s}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const VIEWS = ['apercu', 'positions', 'trades', 'bot'];
 
@@ -332,7 +354,12 @@ const dataUrl = () => {
   return '../data/status.json';
 };
 
-let D = null, filter = 'all';
+let D = null, ALL = null, filter = 'all', strat = null;
+try { strat = localStorage.getItem('pb-strat'); } catch {}
+/* ancien format (une seule stratégie) : on l'emballe */
+const normalize = j => j.strategies ? j : {updated_at: j.updated_at, compare_start: null, strategies: [{id: 'actuelle', name: 'Actuelle', short: 'Actuelle', ...j}]};
+const pick = () => { const l = ALL.strategies, s = l.find(x => x.id === strat) || l[0]; strat = s.id; return {...s, updated_at: ALL.updated_at}; };
+const cmpTotal = s => s.compare ? s.compare.pnl + s.compare.open_pnl : s.equity - s.start_balance;
 try { filter = localStorage.getItem('pb-filter') || 'all'; } catch {}
 
 /* ---------- courbe ---------- */
@@ -392,7 +419,31 @@ const posRow = (p, i) => {
 };
 
 /* ---------- vues ---------- */
+function renderStrats() {
+  const l = ALL.strategies, multi = l.length > 1;
+  $('strats').hidden = !multi; $('cmp-card').hidden = !multi; $('strat-card').hidden = !multi;
+  $('strat-name').textContent = multi ? `· ${D.name} ` : '';
+  $('strat-title').textContent = D.name; $('strat-desc').textContent = D.desc || '';
+  if (!multi) return;
+  $('strats').innerHTML = l.map(s => `<button class="chip" type="button" data-strat="${esc(s.id)}" aria-pressed="${s.id === strat}">${esc(s.short || s.name)}</button>`).join('');
+  const ranked = [...l].sort((a, b) => cmpTotal(b) - cmpTotal(a));
+  $('cmp-sub').textContent = ALL.compare_start ? `depuis le ${fdt(new Date(ALL.compare_start * 1000))}` : '';
+  $('cmp').innerHTML = ranked.map((s, i) => {
+    const t = cmpTotal(s), c = s.compare || {trades: s.stats.trades, wins: s.stats.wins, open: s.positions.length};
+    return `<button class="rank-row" type="button" data-strat="${esc(s.id)}" aria-pressed="${s.id === strat}" aria-label="${i + 1}e : ${esc(s.name)}, ${esc(usd(t, 1))}">
+      <span class="pos num">${i + 1}</span><span class="nm">${esc(s.name)}</span><span class="v num ${cls(t)}">${arrow(t)}${usd(t, 1)}</span>
+      <span class="d num">${c.trades} trade${c.trades > 1 ? 's' : ''}${c.trades ? `, ${Math.round(c.wins / c.trades * 100)} % gagnants` : ''}</span>
+      <span class="d2 num">${c.open} ouverte${c.open > 1 ? 's' : ''}</span></button>`;
+  }).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-strat]'); if (!b || !ALL) return;
+  strat = b.dataset.strat; try { localStorage.setItem('pb-strat', strat); } catch {}
+  D = pick(); hover = -1; render();
+});
+
 function render() {
+  renderStrats();
   const d = D, change = d.equity - d.start_balance, stale = Date.now() / 1000 - d.updated_at > 20 * 60;
   $('equity').textContent = usd(d.equity); $('equity').classList.remove('sk');
   $('delta').className = 'delta num ' + cls(change);
@@ -422,7 +473,9 @@ function render() {
   $('rejects').innerHTML = rj.length ? rj.map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><span class="num muted">${nf(v, 0)}</span><span class="track"><span class="fill" style="transform:scaleX(${(v / mx).toFixed(3)})"></span></span></div>`).join('') : '<p class="note">Rien pour l’instant.</p>';
   const r = d.rules;
   $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', pct(r.tp)], ['Stop loss', '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', nf(r.trailing * 100, 0) + ' %'],
-    ['Durée max', dur(r.max_hold)], ['Frais par ordre', nf(r.fee * 100, 1) + ' %'], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', 'RugCheck']]
+    ['Durée max', dur(r.max_hold)], ['Frais par ordre', nf(r.fee * 100, 1) + ' %'], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', 'RugCheck'],
+    ...(r.partial_tp ? [['Vente partielle', `${nf(r.partial_fraction * 100, 0)} % à ${pct(r.partial_tp)}`], ['Après la vente partielle', 'stop au prix d’achat']] : []),
+    ...(r.min_mcap || r.max_mcap ? [['Market cap à l’achat', `${mc(r.min_mcap)} à ${mc(r.max_mcap)}`]] : [])]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   drawChart();
 }
@@ -473,12 +526,12 @@ function tradeDetail(t) {
     <div class="big-pnl num ${cls(pnl)}">${arrow(pnl)}${usd(pnl, 1)} <small>(${pct(pnl / +t.cost)})</small></div>
     ${em ? scale(em, xm, pm) : `<div class="callout">${icon('info', 18)}<span>Market cap non disponible pour ce trade.</span></div>`}
     ${kv([
-      ['Market cap'], ['À l’achat', mc(em)], ['À la vente', mc(xm)], ['Plus haut pendant le trade', mc(pm)],
+      ['Market cap'], ['À l’achat', mc(em)], ...(+t.partial_mcap ? [['Moitié vendue à', mc(t.partial_mcap)]] : []), ['À la vente', mc(xm)], ['Plus haut pendant le trade', mc(pm)],
       ['Variation achat → vente', chg(em, xm)], ['Vendu par rapport au plus haut', chg(pm, xm)],
       ['Trade'], ['Ouvert', fdt(parseUTC(t.opened))], ['Fermé', fdt(parseUTC(t.date))], ['Durée', dur(t.minutes)], ['Sortie', esc(reasons[t.reason] || t.reason)],
       ['Prix d’achat', price(t.entry_price)], ['Prix de vente', price(t.exit_price)],
       ['Liquidité à l’achat', mc(t.entry_liquidity)], ['Liquidité à la vente', mc(t.exit_liquidity)],
-      ['Argent'], ['Mise', usd(t.cost)], ['Récupéré', usd(t.proceeds)], ['Résultat', `<span class="${cls(pnl)}">${usd(pnl, 1)}</span>`],
+      ['Argent'], ['Mise', usd(t.cost)], ['Récupéré', usd(t.proceeds) + (+t.partial_mcap ? ' (en deux ventes)' : '')], ['Résultat', `<span class="${cls(pnl)}">${usd(pnl, 1)}</span>`],
     ])}
     ${t.source === 'reconstitué' ? `<div class="callout">${icon('info', 18)}<span>Trade reconstitué : il date d’avant le suivi des market caps. Les valeurs viennent de l’historique du bot et des bougies 1 minute de GeckoTerminal ; le plus haut peut être une mèche brève que le bot n’a pas vue.</span></div>` : ''}
     ${links(t.mint, t.pair)}`;
@@ -491,7 +544,8 @@ function posDetail(p) {
     <div class="big-pnl num ${cls(c)}">${arrow(c)}${pct(c)} <small>(${usd(p.value - p.cost, 1)})</small></div>
     ${+p.entry_mcap ? scale(+p.entry_mcap, +p.mcap, +p.peak_mcap, true) : ''}
     ${kv([['Market cap'], ['À l’achat', mc(p.entry_mcap)], ['Actuelle', mc(p.mcap)], ['Plus haut depuis l’achat', mc(p.peak_mcap)], ['Variation', chg(p.entry_mcap, p.mcap)],
-      ['Position'], ['Ouverte', fdt(parseUTC(p.opened))], ['Liquidité actuelle', mc(p.liquidity)], ['Mise', usd(p.cost)], ['Vaut maintenant', usd(p.value)]])}
+      ...(+p.partial_mcap ? [['Moitié vendue à', mc(p.partial_mcap)]] : []),
+      ['Position'], ['Ouverte', fdt(parseUTC(p.opened))], ['Liquidité actuelle', mc(p.liquidity)], ['Mise', usd(p.cost)], ...(+p.realized ? [['Déjà encaissé', usd(p.realized)]] : []), ['Vaut maintenant', usd(p.value)]])}
     ${links(p.mint, p.pair)}`;
 }
 function openFromHash() {
@@ -540,7 +594,7 @@ async function load() {
     if (r.status === 404) throw new Error('Pas encore de données : le bot n’a pas encore tourné. Lancez « Paper bot » dans l’onglet Actions du dépôt.');
     if (!r.ok) throw new Error(`Données indisponibles (erreur ${r.status}). Réessayez dans une minute.`);
     const first = !D;
-    D = await r.json(); $('err').hidden = true; render();
+    ALL = normalize(await r.json()); D = pick(); $('err').hidden = true; render();
     if (first) route(); else if ($('sheet').open) openFromHash();
   } catch (e) {
     $('err-t').textContent = e instanceof TypeError ? 'Connexion impossible. Vérifiez le réseau puis touchez le bouton actualiser.' : e.message;

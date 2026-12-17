@@ -1,15 +1,14 @@
-"""Bilan des trades simulés.  Lancer : python -m bot.stats"""
-import csv
+"""Bilan des trades simulés, par stratégie.  Lancer : python -m bot.stats"""
 import os
-from .paper import TRADES
+from .paper import read_trades, strategy_dir
+from .strategies import STRATEGIES
 
 
-def main():
-    if not os.path.exists(TRADES):
+def summary(name, rows):
+    print(f"\n== {name} ==")
+    if not rows:
         print("Aucun trade clôturé pour l'instant.")
         return
-    with open(TRADES) as f:
-        rows = list(csv.DictReader(f))
     pnls = [float(r["pnl"]) for r in rows]
     wins = [p for p in pnls if p > 0]
     losses = [p for p in pnls if p <= 0]
@@ -23,9 +22,14 @@ def main():
     reasons = {}
     for r in rows:
         reasons.setdefault(r["reason"], []).append(float(r["pnl"]))
-    print("\nPar motif de sortie :")
+    print("Par motif de sortie :")
     for k, v in sorted(reasons.items()):
-        print(f"  {k:<14} {len(v):>3} trades  {sum(v):+.2f}$")
+        print(f"  {k:<20} {len(v):>3} trades  {sum(v):+.2f}$")
+
+
+def main():
+    for s in STRATEGIES:
+        summary(s["name"], read_trades(os.path.join(strategy_dir(s["id"]), "trades.csv")))
 
 
 if __name__ == "__main__":

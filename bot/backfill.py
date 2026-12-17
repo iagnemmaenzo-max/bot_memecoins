@@ -12,7 +12,8 @@ import subprocess
 import time
 import requests
 from . import config as C
-from .paper import read_trades, write_trades, price_impact
+import os
+from .paper import read_trades, write_trades, price_impact, strategy_dir
 
 GT = "https://api.geckoterminal.com/api/v2/networks/solana"
 
@@ -24,20 +25,22 @@ def _ts(s):
 def positions_from_history():
     """Toutes les positions vues dans l'historique Git de data/ : {(symbol): [infos...]}."""
     found = {}
-    try:
-        revs = subprocess.run(["git", "-C", C.DATA_DIR, "log", "--format=%H", "--", "state.json"],
-                              capture_output=True, text=True, timeout=60).stdout.split()
-    except (OSError, subprocess.SubprocessError):
-        return found
-    for rev in revs:
-        out = subprocess.run(["git", "-C", C.DATA_DIR, "show", f"{rev}:state.json"],
-                             capture_output=True, text=True).stdout
+    # avant les stratégies en parallèle, l'état était à la racine de data/
+    for path in ("state.json", "strategies/actuelle/state.json"):
         try:
-            st = json.loads(out)
-        except ValueError:
-            continue
-        for mint, p in st.get("positions", {}).items():
-            found.setdefault(p["symbol"], {})[mint] = p
+            revs = subprocess.run(["git", "-C", C.DATA_DIR, "log", "--format=%H", "--", path],
+                                  capture_output=True, text=True, timeout=60).stdout.split()
+        except (OSError, subprocess.SubprocessError):
+            return found
+        for rev in revs:
+            out = subprocess.run(["git", "-C", C.DATA_DIR, "show", f"{rev}:{path}"],
+                                 capture_output=True, text=True).stdout
+            try:
+                st = json.loads(out)
+            except ValueError:
+                continue
+            for mint, p in st.get("positions", {}).items():
+                found.setdefault(p["symbol"], {})[mint] = p
     return found
 
 
@@ -114,10 +117,13 @@ def fill(row, history):
 
 
 def run():
-    rows = read_trades()
+    """Seuls les trades de « actuelle » peuvent être antérieurs au suivi des MC."""
+    path = os.path.join(strategy_dir("actuelle"), "trades.csv")
+    rows = read_trades(path)
     todo = [r for r in rows if not r.get("source")]
     if not todo:
-        write_trades(rows)  # migration éventuelle des colonnes
+        if rows:
+            write_trades(rows, path)  # migration éventuelle des colonnes
         return 0
     history = positions_from_history()
     done = 0
@@ -130,7 +136,7 @@ def run():
         r["source"] = r.get("source") or ("reconstitué" if ok else "introuvable")
         done += ok
         print(f"[backfill] {r['symbol']}: {'MC reconstituées' if ok else 'introuvable'}")
-    write_trades(rows)
+    write_trades(rows, path)
     return done
 
 

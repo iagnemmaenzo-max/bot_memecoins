@@ -1,23 +1,30 @@
+import json
 import os
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 from bot import config as C
 from bot import paper
-from bot.strategy import exit_reason
+from bot.strategies import STRATEGIES
+from bot.strategy import entry_reason, exit_reason
+
+STRAT = {s["id"]: s for s in STRATEGIES}
 
 
-class PaperTest(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         C.DATA_DIR = self.dir
-        paper.STATE = os.path.join(self.dir, "state.json")
-        paper.TRADES = os.path.join(self.dir, "trades.csv")
-        paper.STATUS = os.path.join(self.dir, "status.json")
         self.s = {"symbol": "TEST", "url": "https://dexscreener.com/solana/x", "price": 1.0, "liquidity": 100_000,
                   "mint": "MintX", "pair": "PairX", "mcap": 500_000}
 
+    def trades(self, pf):
+        return paper.read_trades(pf.trades_path)
+
+
+class PaperTest(Base):
     def test_flat_round_trip_loses_money(self):
         pf = paper.Paper()
         pf.buy("a", self.s)
@@ -47,34 +54,92 @@ class PaperTest(unittest.TestCase):
         pf.buy("MintX", self.s)
         pf.positions["MintX"]["peak_price"] = 1.5
         pf.sell("MintX", {**self.s, "price": 1.2}, "trailing stop")
-        t = paper.read_trades()[0]
+        t = self.trades(pf)[0]
         self.assertEqual(int(t["entry_mcap"]), 500_000)
         self.assertEqual(int(t["exit_mcap"]), 600_000)
         self.assertEqual(int(t["peak_mcap"]), 750_000)
         self.assertEqual(t["source"], "live")
 
     def test_status_file(self):
+        books = [paper.Paper(s) for s in STRATEGIES]
+        books[0].buy("a", self.s)
+        books[0].record()
+        paper.write_status(books, time.time() - 60)
+        with open(os.path.join(self.dir, "status.json")) as f:
+            st = json.load(f)
+        self.assertEqual([s["id"] for s in st["strategies"]], [s["id"] for s in STRATEGIES])
+        self.assertEqual(st["strategies"][0]["compare"]["open"], 1)
+
+    def test_strategies_have_separate_files(self):
+        a, b = paper.Paper(STRAT["actuelle"]), paper.Paper(STRAT["deux-temps"])
+        a.buy("a", self.s)
+        a.save()
+        b.save()
+        self.assertNotEqual(a.state_path, b.state_path)
+        self.assertEqual(paper.Paper(STRAT["deux-temps"]).positions, {})
+
+
+class TwoStepTest(Base):
+    def test_partial_then_breakeven(self):
+        strat = STRAT["deux-temps"]
+        pf = paper.Paper(strat)
+        pf.buy("MintX", self.s)
+        pos = pf.positions["MintX"]
+        up = {**self.s, "price": pos["entry_price"] * 1.35}
+        self.assertEqual(exit_reason(pos, up, strat), "partial")
+        tokens = pos["tokens"]
+        pf.handle_exit("MintX", up, "partial")
+        self.assertAlmostEqual(pos["tokens"], tokens / 2)
+        self.assertGreater(pos["realized"], 0)
+        self.assertIsNone(exit_reason(pos, up, strat))  # pas deux fois
+        # retour au prix d'achat : on sort le reste
+        back = {**self.s, "price": pos["entry_price"]}
+        pos["peak_price"] = up["price"]
+        self.assertEqual(exit_reason(pos, back, strat), "stop au prix d'achat")
+        pf.handle_exit("MintX", back, "stop au prix d'achat")
+        t = self.trades(pf)[0]
+        # une seule ligne, avec le total encaissé : la moitié vendue à +35 % compense les frais
+        self.assertGreater(float(t["pnl"]), 0)
+        self.assertTrue(t["partial_mcap"])
+
+    def test_rules_before_partial(self):
+        strat = STRAT["deux-temps"]
+        pos = {"entry_price": 1.0, "peak_price": 1.0, "entry_liquidity": 100_000, "opened_at": time.time()}
+        self.assertEqual(exit_reason(pos, {"price": 0.7, "liquidity": 100_000}, strat), "stop loss")
+        # +60 % : le TP de +50 % de l'actuelle ne s'applique pas ici, c'est la vente partielle
+        self.assertEqual(exit_reason(pos, {"price": 1.6, "liquidity": 100_000}, strat), "partial")
+
+
+class McapRangeTest(unittest.TestCase):
+    def snap(self, mcap):
+        return {"liquidity": 50_000, "age_min": 120, "volume_h1": 50_000, "buys_m5": 30, "sells_m5": 10,
+                "change_h1": 40, "change_m5": 2, "fdv": mcap, "mcap": mcap, "txns_h1": 400, "price": 1}
+
+    def test_range(self):
+        strat = STRAT["plage-mc"]
+        self.assertEqual(entry_reason(self.snap(50_000), strat), "market cap trop basse")
+        self.assertIsNone(entry_reason(self.snap(500_000), strat))
+        self.assertIsNone(entry_reason(self.snap(50_000), STRAT["actuelle"]))
+
+
+class FastCheckTest(Base):
+    def test_take_profit_caught_by_fast_check(self):
+        from bot import main
         pf = paper.Paper()
-        pf.buy("a", self.s)
-        pf.record()
-        pf.write_status({"x": 1})
-        self.assertTrue(os.path.exists(paper.STATUS))
+        pf.buy("MintX", {"symbol": "T", "url": "", "price": 1.0, "liquidity": 100_000, "mcap": 1e6, "pair": "P"})
+        with mock.patch.object(main.jupiter, "prices", return_value={"MintX": 1.7}):
+            main.fast_check([pf], time.time())
+        self.assertEqual(pf.positions, {})
+        self.assertEqual(self.trades(pf)[0]["reason"], "take profit")
+
+    def test_migration_moves_old_files(self):
+        from bot import main
+        with open(os.path.join(self.dir, "state.json"), "w") as f:
+            json.dump({"balance": 900}, f)
+        main.migrate()
+        self.assertEqual(paper.Paper(STRAT["actuelle"]).balance, 900)
+        self.assertEqual(paper.Paper(STRAT["deux-temps"]).balance, C.START_BALANCE_USD)
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class FastCheckTest(unittest.TestCase):
-    def test_take_profit_caught_by_fast_check(self):
-        from unittest import mock
-        from bot import main
-        d = tempfile.mkdtemp()
-        C.DATA_DIR = d
-        paper.STATE, paper.TRADES, paper.STATUS = (os.path.join(d, f) for f in ("state.json", "trades.csv", "status.json"))
-        pf = paper.Paper()
-        pf.buy("MintX", {"symbol": "T", "url": "", "price": 1.0, "liquidity": 100_000, "mcap": 1e6, "pair": "P"})
-        with mock.patch.object(main.jupiter, "prices", return_value={"MintX": 1.7}):
-            main.fast_check(pf)
-        self.assertEqual(pf.positions, {})
-        self.assertEqual(paper.read_trades()[0]["reason"], "take profit")

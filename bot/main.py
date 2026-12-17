@@ -1,72 +1,110 @@
-"""Boucle principale du bot en paper trading.  Lancer : python -m bot.main"""
+"""Boucle principale du bot en paper trading.  Lancer : python -m bot.main
+Les stratégies de bot/strategies.py tournent en parallèle sur les mêmes tokens,
+chacune avec son propre portefeuille fictif."""
+import json
+import os
+import shutil
 import time
 from . import config as C
 from . import rugcheck
 from . import jupiter
 from .dexscreener import latest_token_addresses, best_pairs
-from .paper import Paper
+from .paper import Paper, write_status, strategy_dir
+from .strategies import STRATEGIES
 from .strategy import snapshot, entry_reason, exit_reason
 
 
-def fast_check(pf):
+def migrate():
+    """Ancienne version (une seule stratégie) : ses fichiers deviennent ceux de « actuelle »."""
+    dest = strategy_dir("actuelle")
+    os.makedirs(dest, exist_ok=True)
+    for name in ("state.json", "trades.csv"):
+        old = os.path.join(C.DATA_DIR, name)
+        if os.path.exists(old) and not os.path.exists(os.path.join(dest, name)):
+            shutil.move(old, os.path.join(dest, name))
+
+
+def compare_start():
+    """Date de départ du comparatif, fixée au premier lancement multi-stratégies."""
+    path = os.path.join(C.DATA_DIR, "compare.json")
+    if os.path.exists(path):
+        with open(path) as f:
+            return json.load(f)["start"]
+    start = time.time()
+    with open(path, "w") as f:
+        json.dump({"start": start}, f)
+    return start
+
+
+def fast_check(books, start):
     """Toutes les 3 s : prix temps réel des positions ouvertes, pour ne pas rater un take profit.
     La liquidité (détection de rug) reste vérifiée par le tour complet toutes les 30 s."""
-    if not pf.positions:
+    mints = {a for b in books for a in b.positions}
+    if not mints:
         return
-    live = jupiter.prices(pf.positions)
-    sold = False
-    for addr, pos in list(pf.positions.items()):
-        price = live.get(addr)
-        if not price:
-            continue
-        s = {"price": price, "liquidity": pos.get("last_liquidity", pos["entry_liquidity"])}
-        pos["last_price"] = price
-        pos["peak_price"] = max(pos["peak_price"], price)
-        reason = exit_reason(pos, s)
-        if reason and reason != "RUG":
-            pf.sell(addr, s, reason)
-            sold = True
-    if sold:
-        pf.save()
-        pf.write_status(dict(sorted(pf.rejects.items(), key=lambda kv: -kv[1])[:12]))
+    live = jupiter.prices(mints)
+    changed = False
+    for b in books:
+        sold = False
+        for addr, pos in list(b.positions.items()):
+            price = live.get(addr)
+            if not price:
+                continue
+            s = {"price": price, "liquidity": pos.get("last_liquidity", pos["entry_liquidity"])}
+            pos["last_price"] = price
+            pos["peak_price"] = max(pos["peak_price"], price)
+            reason = exit_reason(pos, s, b.strat)
+            if reason and reason != "RUG":
+                sold |= b.handle_exit(addr, s, reason)
+        if sold:
+            b.save()
+            changed = True
+    if changed:
+        write_status(books, start)
 
 
-def tick(pf, verbose=False):
-    # 1. Mettre à jour les positions ouvertes
-    pairs = best_pairs(C.CHAIN, list(pf.positions))
-    for addr, pos in list(pf.positions.items()):
-        pair = pairs.get(addr)
-        if pair is None:  # paire disparue : on traite comme un rug
-            pf.sell(addr, {"price": 0, "liquidity": 0}, "RUG")
-            continue
-        s = snapshot(pair)
-        pos["last_price"] = s["price"]
-        pos["last_liquidity"] = s["liquidity"]
-        pos["peak_price"] = max(pos["peak_price"], s["price"])
-        reason = exit_reason(pos, s)
-        if reason:
-            pf.sell(addr, s, reason)
+def tick(books, start, verbose=False):
+    # 1. Mettre à jour les positions ouvertes (une seule requête pour toutes les stratégies)
+    pairs = best_pairs(C.CHAIN, list({a for b in books for a in b.positions}))
+    for b in books:
+        for addr, pos in list(b.positions.items()):
+            pair = pairs.get(addr)
+            if pair is None:  # paire disparue : on traite comme un rug
+                b.sell(addr, {"price": 0, "liquidity": 0}, "RUG")
+                continue
+            s = snapshot(pair)
+            pos["last_price"] = s["price"]
+            pos["last_liquidity"] = s["liquidity"]
+            pos["peak_price"] = max(pos["peak_price"], s["price"])
+            b.handle_exit(addr, s, exit_reason(pos, s, b.strat))
 
-    # 2. Chercher de nouvelles entrées
-    candidates = [a for a in latest_token_addresses(C.CHAIN) if a not in pf.seen]
+    # 2. Chercher de nouvelles entrées : même scan, chaque stratégie décide pour elle
+    candidates = [a for a in latest_token_addresses(C.CHAIN) if any(a not in b.seen for b in books)]
+    rug = {}  # RugCheck une seule fois par token
     for addr, pair in best_pairs(C.CHAIN, candidates).items():
-        if len(pf.positions) >= C.MAX_OPEN_POSITIONS:
-            break
         s = snapshot(pair)
-        refus = entry_reason(s) or rugcheck.check(addr)  # RugCheck seulement si le reste passe
-        if refus is None:
-            pf.buy(addr, s)
-        else:
-            key = refus.split(" (")[0]
-            pf.rejects[key] = pf.rejects.get(key, 0) + 1
-            if verbose:
-                print(f"  ignoré {s['symbol']:<12} {refus}")
+        for b in books:
+            if addr in b.seen or len(b.positions) >= C.MAX_OPEN_POSITIONS:
+                continue
+            refus = entry_reason(s, b.strat)
+            if refus is None:
+                if addr not in rug:
+                    rug[addr] = rugcheck.check(addr)
+                refus = rug[addr]
+            if refus is None:
+                b.buy(addr, s)
+            else:
+                key = refus.split(" (")[0]
+                b.rejects[key] = b.rejects.get(key, 0) + 1
+                if verbose:
+                    print(f"  [{b.strat['id']}] ignoré {s['symbol']:<12} {refus}")
 
-    pf.record()
-    pf.save()
-    pf.write_status(dict(sorted(pf.rejects.items(), key=lambda kv: -kv[1])[:12]))
-    print(f"[{time.strftime('%H:%M:%S')}] cash {pf.balance:.2f}$ | "
-          f"positions {len(pf.positions)} | valeur totale {pf.equity():.2f}$")
+    for b in books:
+        b.record()
+        b.save()
+    write_status(books, start)
+    print(f"[{time.strftime('%H:%M:%S')}] " + " | ".join(
+        f"{b.strat['id']} {b.equity():.2f}$ ({len(b.positions)} pos.)" for b in books))
 
 
 def main():
@@ -76,22 +114,25 @@ def main():
     ap.add_argument("--minutes", type=float, default=0, help="s'arrêter après N minutes (0 = jamais)")
     ap.add_argument("-v", "--verbose", action="store_true", help="affiche les tokens refusés")
     args = ap.parse_args()
-    pf = Paper()
+    os.makedirs(C.DATA_DIR, exist_ok=True)
+    migrate()
+    start = compare_start()
+    books = [Paper(s) for s in STRATEGIES]
     try:
         from . import backfill
         backfill.run()  # complète les MC des anciens trades (une fois)
     except Exception as e:
         print(f"[backfill] ignoré : {e!r}")
     end = time.time() + args.minutes * 60 if args.minutes else None
-    print(f"Paper trading {C.CHAIN} - argent FICTIF - Ctrl+C pour arrêter")
+    print(f"Paper trading {C.CHAIN} - {len(books)} stratégies - argent FICTIF - Ctrl+C pour arrêter")
     next_full = 0
     while True:
         try:
             if time.time() >= next_full:
-                tick(pf, args.verbose)
+                tick(books, start, args.verbose)
                 next_full = time.time() + C.POLL_SECONDS
             else:
-                fast_check(pf)
+                fast_check(books, start)
         except Exception as e:  # une erreur réseau ne doit pas tuer le bot
             print(f"[erreur] {e!r}")
         if args.once or (end and time.time() + C.FAST_SECONDS > end):
