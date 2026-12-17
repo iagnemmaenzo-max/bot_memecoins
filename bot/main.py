@@ -17,6 +17,7 @@ def tick(pf, verbose=False):
             continue
         s = snapshot(pair)
         pos["last_price"] = s["price"]
+        pos["last_liquidity"] = s["liquidity"]
         pos["peak_price"] = max(pos["peak_price"], s["price"])
         reason = exit_reason(pos, s)
         if reason:
@@ -52,6 +53,11 @@ def main():
     ap.add_argument("-v", "--verbose", action="store_true", help="affiche les tokens refusés")
     args = ap.parse_args()
     pf = Paper()
+    try:
+        from . import backfill
+        backfill.run()  # complète les MC des anciens trades (une fois)
+    except Exception as e:
+        print(f"[backfill] ignoré : {e!r}")
     end = time.time() + args.minutes * 60 if args.minutes else None
     print(f"Paper trading {C.CHAIN} - argent FICTIF - Ctrl+C pour arrêter")
     while True:

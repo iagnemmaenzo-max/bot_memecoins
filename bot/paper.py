@@ -8,7 +8,29 @@ from . import config as C
 STATE = os.path.join(C.DATA_DIR, "state.json")
 TRADES = os.path.join(C.DATA_DIR, "trades.csv")
 STATUS = os.path.join(C.DATA_DIR, "status.json")
-FIELDS = ["date", "symbol", "reason", "cost", "proceeds", "pnl", "minutes", "url"]
+FIELDS = ["date", "symbol", "reason", "cost", "proceeds", "pnl", "minutes", "url",
+          "mint", "pair", "opened", "entry_price", "exit_price", "entry_mcap", "exit_mcap", "peak_mcap",
+          "entry_liquidity", "exit_liquidity", "source"]
+
+
+def read_trades():
+    if not os.path.exists(TRADES):
+        return []
+    with open(TRADES) as f:
+        return list(csv.DictReader(f))
+
+
+def write_trades(rows):
+    """Réécrit tout le fichier (sert aussi à migrer les anciennes colonnes)."""
+    with open(TRADES, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k, "") for k in FIELDS})
+
+
+def fmt_time(ts):
+    return time.strftime("%Y-%m-%d %H:%M", time.gmtime(ts))
 
 
 def price_impact(size_usd, liquidity_usd):
@@ -55,7 +77,11 @@ class Paper:
             "symbol": s["symbol"], "url": s["url"], "opened_at": time.time(),
             "entry_price": fill, "peak_price": fill, "last_price": s["price"],
             "tokens": invested / fill, "cost": size + C.FIXED_FEE_USD,
-            "entry_liquidity": s["liquidity"],
+            "entry_liquidity": s["liquidity"], "last_liquidity": s["liquidity"],
+            "mint": addr, "pair": s.get("pair"), "market_entry_price": s["price"],
+            # supply = mcap / prix : permet de convertir n'importe quel prix en market cap
+            "supply": (s.get("mcap") or 0) / s["price"] if s["price"] else 0,
+            "entry_mcap": s.get("mcap") or 0,
         }
         self.seen.add(addr)
         print(f"  ACHAT  {s['symbol']:<12} {size:.2f}$ @ {fill:.8g} (slippage {slip:.1%})")
@@ -75,13 +101,21 @@ class Paper:
         pnl = proceeds - pos["cost"]
         held = (time.time() - pos["opened_at"]) / 60
         print(f"  VENTE  {pos['symbol']:<12} {reason:<13} PnL {pnl:+.2f}$ ({pnl / pos['cost']:+.1%}) après {held:.0f} min")
-        new = not os.path.exists(TRADES)
-        with open(TRADES, "a", newline="") as f:
-            w = csv.writer(f)
-            if new:
-                w.writerow(FIELDS)
-            w.writerow([time.strftime("%Y-%m-%d %H:%M", time.gmtime()), pos["symbol"], reason,
-                        round(pos["cost"], 2), round(proceeds, 2), round(pnl, 2), round(held), pos["url"]])
+        supply = pos.get("supply") or 0
+        peak_market = max(pos["peak_price"], s["price"])
+        rows = read_trades()
+        rows.append({
+            "date": fmt_time(time.time()), "symbol": pos["symbol"], "reason": reason,
+            "cost": round(pos["cost"], 2), "proceeds": round(proceeds, 2), "pnl": round(pnl, 2),
+            "minutes": round(held), "url": pos["url"], "mint": pos.get("mint", addr), "pair": pos.get("pair", ""),
+            "opened": fmt_time(pos["opened_at"]),
+            "entry_price": f"{pos.get('market_entry_price', pos['entry_price']):.10g}", "exit_price": f"{s['price']:.10g}",
+            "entry_mcap": round(pos.get("entry_mcap", 0)), "exit_mcap": round(s["price"] * supply),
+            "peak_mcap": round(peak_market * supply),
+            "entry_liquidity": round(pos["entry_liquidity"]), "exit_liquidity": round(s["liquidity"]),
+            "source": "live",
+        })
+        write_trades(rows)
 
     def equity(self):
         return self.balance + sum(p["tokens"] * p["last_price"] for p in self.positions.values())
@@ -92,10 +126,7 @@ class Paper:
 
     def write_status(self, rejects):
         """Fichier lu par le tableau de bord (docs/index.html)."""
-        trades = []
-        if os.path.exists(TRADES):
-            with open(TRADES) as f:
-                trades = list(csv.DictReader(f))
+        trades = read_trades()
         pnls = [float(t["pnl"]) for t in trades]
         status = {
             "updated_at": int(time.time()),
@@ -114,11 +145,15 @@ class Paper:
                 "worst": min(pnls, default=0),
             },
             "positions": [
-                {"symbol": p["symbol"], "url": p["url"], "cost": p["cost"],
+                {"symbol": p["symbol"], "url": p["url"], "cost": p["cost"], "mint": p.get("mint", a), "pair": p.get("pair", ""),
+                 "opened": fmt_time(p["opened_at"]), "entry_mcap": round(p.get("entry_mcap", 0)),
+                 "mcap": round(p["last_price"] * p.get("supply", 0)),
+                 "peak_mcap": round(p["peak_price"] * p.get("supply", 0)),
+                 "liquidity": round(p.get("last_liquidity", p["entry_liquidity"])),
                  "value": round(p["tokens"] * p["last_price"], 2),
                  "change": round(p["last_price"] / p["entry_price"] - 1, 4),
                  "minutes": round((time.time() - p["opened_at"]) / 60)}
-                for p in self.positions.values()
+                for a, p in self.positions.items()
             ],
             "trades": trades[-100:][::-1],
             "rejects": rejects,

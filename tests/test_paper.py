@@ -15,7 +15,8 @@ class PaperTest(unittest.TestCase):
         paper.STATE = os.path.join(self.dir, "state.json")
         paper.TRADES = os.path.join(self.dir, "trades.csv")
         paper.STATUS = os.path.join(self.dir, "status.json")
-        self.s = {"symbol": "TEST", "url": "https://dexscreener.com/solana/x", "price": 1.0, "liquidity": 100_000}
+        self.s = {"symbol": "TEST", "url": "https://dexscreener.com/solana/x", "price": 1.0, "liquidity": 100_000,
+                  "mint": "MintX", "pair": "PairX", "mcap": 500_000}
 
     def test_flat_round_trip_loses_money(self):
         pf = paper.Paper()
@@ -40,6 +41,17 @@ class PaperTest(unittest.TestCase):
         self.assertIsNone(exit_reason(pos, {"price": 1.05, "liquidity": liq}))
         pos["peak_price"] = 1.4
         self.assertEqual(exit_reason(pos, {"price": 1.1, "liquidity": liq}), "trailing stop")
+
+    def test_trade_records_mcap(self):
+        pf = paper.Paper()
+        pf.buy("MintX", self.s)
+        pf.positions["MintX"]["peak_price"] = 1.5
+        pf.sell("MintX", {**self.s, "price": 1.2}, "trailing stop")
+        t = paper.read_trades()[0]
+        self.assertEqual(int(t["entry_mcap"]), 500_000)
+        self.assertEqual(int(t["exit_mcap"]), 600_000)
+        self.assertEqual(int(t["peak_mcap"]), 750_000)
+        self.assertEqual(t["source"], "live")
 
     def test_status_file(self):
         pf = paper.Paper()

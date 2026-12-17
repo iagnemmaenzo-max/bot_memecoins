@@ -38,10 +38,12 @@ Les données vont dans `data/` (`state.json`, `trades.csv`, `status.json`). Supp
 |---|---|
 | `bot/config.py` | tous les réglages (mise, frais, filtres, TP/SL, RugCheck) |
 | `bot/strategy.py` | règles d'entrée et de sortie, **le fichier à modifier pour tester une idée** |
+| `bot/backfill.py` | reconstitue les market caps des anciens trades (historique Git + GeckoTerminal) |
 | `bot/rugcheck.py` | contrôle anti-arnaque (holders concentrés, liquidité non verrouillée…) |
 | `bot/paper.py` | portefeuille fictif, frais, slippage, export pour le tableau de bord |
 | `bot/dexscreener.py` | données de marché (API publique, sans clé) |
-| `docs/index.html` | tableau de bord mobile |
+| `docs/index.html` | tableau de bord mobile (aperçu, positions, trades avec MC d'achat/vente/plus haut, bot) |
+| `.claude/skills/` | skills de design installés (Hallmark, UI/UX Pro Max) |
 | `.github/workflows/` | exécution automatique sur GitHub Actions |
 
 ## Limites connues

@@ -11,6 +11,9 @@ def snapshot(pair):
     created = pair.get("pairCreatedAt") or 0
     return {
         "symbol": pair["baseToken"]["symbol"],
+        "mint": pair["baseToken"]["address"],
+        "pair": pair.get("pairAddress"),
+        "mcap": pair.get("marketCap") or pair.get("fdv") or 0,
         "dex": pair.get("dexId"),
         "url": pair.get("url"),
         "price": float(pair.get("priceUsd") or 0),
