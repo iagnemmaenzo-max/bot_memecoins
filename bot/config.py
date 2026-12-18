@@ -39,6 +39,9 @@ TRAILING_PCT = 0.20          # on sort si on retombe de 20 % sous le plus haut
 MAX_HOLD_MIN = 120
 RUG_LIQUIDITY_DROP = 0.5     # liquidité divisée par 2...
 RUG_PRICE_DROP = 0.3         # ...ET prix en chute d'au moins 30 % => rug, vente au prix réel
+# Changer cette valeur remet tous les portefeuilles à 1000 $ au prochain lancement
+# (l'ancien historique est rangé dans data/archive/<valeur>/).
+RESET_ID = "2026-12-18-faux-rugs-corriges"
 PATH_EVERY_S = 10            # un point de prix toutes les 10 s par position (pour régler SL/TP plus tard)
 
 DATA_DIR = "data"

@@ -26,6 +26,26 @@ def migrate():
             shutil.move(old, os.path.join(dest, name))
 
 
+def reset():
+    """Remise à zéro demandée par config.RESET_ID : archive les portefeuilles et repart à 1000 $."""
+    mark = os.path.join(C.DATA_DIR, "reset.json")
+    done = None
+    if os.path.exists(mark):
+        with open(mark) as f:
+            done = json.load(f).get("id")
+    if done == C.RESET_ID:
+        return
+    archive = os.path.join(C.DATA_DIR, "archive", C.RESET_ID)
+    os.makedirs(archive, exist_ok=True)
+    for name in ("strategies", "compare.json"):
+        old = os.path.join(C.DATA_DIR, name)
+        if os.path.exists(old):
+            shutil.move(old, os.path.join(archive, name))
+    with open(mark, "w") as f:
+        json.dump({"id": C.RESET_ID, "at": int(time.time())}, f)
+    print(f"Portefeuilles remis à zéro ({C.RESET_ID}), ancien historique dans {archive}")
+
+
 def compare_start():
     """Date de départ du comparatif, fixée au premier lancement multi-stratégies."""
     path = os.path.join(C.DATA_DIR, "compare.json")
@@ -172,6 +192,7 @@ def main():
     args = ap.parse_args()
     os.makedirs(C.DATA_DIR, exist_ok=True)
     migrate()
+    reset()
     start = compare_start()
     books = [Paper(s) for s in STRATEGIES]
     try:
