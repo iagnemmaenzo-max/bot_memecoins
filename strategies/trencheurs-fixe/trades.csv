@@ -1,0 +1,2 @@
+date,symbol,reason,cost,proceeds,pnl,minutes,url,mint,pair,opened,entry_price,exit_price,entry_mcap,exit_mcap,peak_mcap,entry_liquidity,exit_liquidity,partial_mcap,source,tp_mcap,sl_mcap,trail_mcap,target_mcap,trailing_pct
+2026-12-18 15:15,RTM,stop loss,10.1,6.8,-3.3,5,https://dexscreener.com/solana/CMYPDERVWcxaBMJ3uvgZaozp1nnC2PkSR5gkisfjsAzr,QsRnKwEEsF4xEcBc5HmooynCkjHHi2hkBdCWmRxpump,CMYPDERVWcxaBMJ3uvgZaozp1nnC2PkSR5gkisfjsAzr,2026-12-18 15:10,6.544e-05,4.710115208e-05,64532,46448,66854,15761,14438,,live,652594,48945,0,0,0
