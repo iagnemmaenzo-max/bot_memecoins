@@ -72,6 +72,18 @@ STRATEGIES = [
     },
 ]
 
+# --- Groupe « stop fixe » : les mêmes 6 bots, mêmes achats et mêmes objectifs, mais sans trailing
+# et avec un stop loss qui ne bouge jamais (même après une vente partielle). Pour comparer.
+for _s in STRATEGIES:
+    _s["GROUP"] = "trailing"
+STRATEGIES += [
+    {**_s, "id": _s["id"] + "-fixe", "name": _s["name"] + " · stop fixe", "short": _s["short"] + " fixe",
+     "GROUP": "fixe", "TRAILING_PCT": 1.0, "BREAKEVEN_STOP": False,
+     "desc": "Mêmes achats et objectifs que « " + _s["name"] + " », mais sans trailing : "
+             "stop loss fixe dès l’achat, qui ne bouge jamais."}
+    for _s in list(STRATEGIES)
+]
+
 # Réglages des entrées « trencheurs » (vidéos insentos, KinWeb3, sleeptrades, Ray)
 TRENCH = {
     "MAX_AGE_MIN": 180,        # migré depuis moins de 3 h

@@ -192,3 +192,21 @@ class VideoStrategiesTest(unittest.TestCase):
         self.assertIsNone(exit_reason(pos, {"price": 1.2, "liquidity": 90_000}, st))
         self.assertEqual(exit_reason(pos, {"price": 0.6, "liquidity": 90_000}, st), "stop loss")
         self.assertEqual(exit_reason(pos, {"price": 4.6, "liquidity": 90_000}, st), "take profit")
+
+
+class FixedStopTest(unittest.TestCase):
+    def test_fixed_group_mirrors_each_strategy(self):
+        ids = [s["id"] for s in STRATEGIES]
+        for s in [s for s in STRATEGIES if s["GROUP"] == "trailing"]:
+            self.assertIn(s["id"] + "-fixe", ids)
+
+    def test_no_trailing_and_stop_never_moves(self):
+        st = STRAT["deux-temps-fixe"]
+        pos = {"entry_price": 1.0, "peak_price": 1.25, "entry_liquidity": 90_000, "opened_at": time.time()}
+        # +25 % puis retour à -2 % : la version trailing vendrait, la version fixe garde
+        self.assertIsNone(exit_reason(pos, {"price": 0.98, "liquidity": 90_000}, st))
+        self.assertEqual(exit_reason(pos, {"price": 0.98, "liquidity": 90_000}, STRAT["actuelle"]), "trailing stop")
+        # après la vente partielle, le stop reste à -25 % (pas de stop au prix d'achat)
+        pos["partial_done"] = True
+        self.assertIsNone(exit_reason(pos, {"price": 0.9, "liquidity": 90_000}, st))
+        self.assertEqual(exit_reason(pos, {"price": 0.74, "liquidity": 90_000}, st), "stop loss")

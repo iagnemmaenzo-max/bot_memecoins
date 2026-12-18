@@ -233,6 +233,7 @@ class Paper:
                 "partial_tp": self.p("PARTIAL_TP_PCT", 0), "partial_fraction": self.p("PARTIAL_FRACTION", 0),
                 "min_mcap": self.p("MIN_MCAP_USD", 0), "max_mcap": self.p("MAX_MCAP_USD", 0),
                 "source": self.p("SOURCE", "dexscreener"), "entry": self.p("ENTRY", ""),
+                "breakeven": self.p("BREAKEVEN_STOP", True), "group": self.p("GROUP", "trailing"),
             },
         }
 

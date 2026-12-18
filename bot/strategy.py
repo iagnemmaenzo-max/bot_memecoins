@@ -148,7 +148,7 @@ def exit_reason(pos, s, strat=None):
         return "take profit"
     if pos.get("target_price") and s["price"] >= pos["target_price"]:
         return "retour vers le plus haut"
-    if pos.get("partial_done"):
+    if pos.get("partial_done") and param(strat, "BREAKEVEN_STOP", True):
         if s["price"] <= pos["entry_price"]:
             return "stop au prix d'achat"
     elif change <= -param(strat, "STOP_LOSS_PCT"):

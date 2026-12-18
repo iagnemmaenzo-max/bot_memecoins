@@ -266,7 +266,12 @@ footer { max-width: var(--max); margin: 0 auto; padding: 0 var(--s4) var(--s8); 
   <!-- 1. accueil : classement -->
   <section class="view" id="v-strategies" aria-labelledby="t-strategies">
     <div class="head"><h1 id="t-strategies">Les stratégies</h1><p id="home-sub">Argent fictif, 1 000 $ chacune au départ.</p></div>
-    <div class="card total"><span class="label">Toutes ensemble</span><b id="total" class="sk">0,00 $</b></div>
+    <div class="seg" role="group" aria-label="Groupe de stratégies" id="groups" style="position:static">
+      <button type="button" data-g="trailing" aria-pressed="true">Avec trailing</button>
+      <button type="button" data-g="fixe" aria-pressed="false">Stop fixe</button>
+    </div>
+    <p class="note" id="group-note"></p>
+    <div class="card total"><span class="label">Les 6 ensemble</span><b id="total" class="sk">0,00 $</b></div>
     <div class="strats" id="strats"></div>
     <p class="note">Classées par résultat : trades fermés + positions encore ouvertes. Touchez une stratégie pour tout voir.</p>
   </section>
@@ -369,7 +374,10 @@ const dataUrl = () => {
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 
-let ALL = null, D = null, filter = read('pb-filter') || 'all', tab = 'open';
+let ALL = null, D = null, filter = read('pb-filter') || 'all', tab = 'open', group = read('pb-group') || 'trailing';
+const groupOf = s => (s.rules && s.rules.group) || 'trailing';
+const GROUP_NOTE = {trailing: 'Le stop suit le prix quand il monte (trailing) : protège les gains, mais coupe souvent sur une simple secousse.',
+  fixe: 'Mêmes bots, mêmes achats, mêmes objectifs, mais sans trailing : le stop loss est fixé à l’achat et ne bouge jamais.'};
 const normalize = j => j.strategies ? j : {updated_at: j.updated_at, compare_start: null, strategies: [{id: 'actuelle', name: 'Actuelle', short: 'Actuelle', ...j}]};
 const total = s => s.compare ? s.compare.pnl + s.compare.open_pnl : s.equity - s.start_balance;
 const ranked = () => [...ALL.strategies].sort((a, b) => total(b) - total(a));
@@ -446,7 +454,11 @@ const setEmpty = (box, html) => { box.querySelector(':scope > .empty')?.remove()
 
 /* ---------- vues ---------- */
 function renderHome() {
-  const l = ranked(), sum = l.reduce((a, s) => a + total(s), 0);
+  const hasFixe = ALL.strategies.some(s => groupOf(s) === 'fixe');
+  $('groups').hidden = !hasFixe; if (!hasFixe) group = 'trailing';
+  $('groups').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === group));
+  $('group-note').textContent = hasFixe ? GROUP_NOTE[group] : '';
+  const l = ranked().filter(s => groupOf(s) === group), sum = l.reduce((a, s) => a + total(s), 0);
   $('total').className = cls(sum); $('total').textContent = usd(sum, 1);
   $('home-sub').textContent = `Argent fictif, 1 000 $ chacune au départ${ALL.compare_start ? `, comparées depuis le ${fdt(new Date(ALL.compare_start * 1000))}` : ''}.`;
   $('strats').innerHTML = l.map((s, i) => {
@@ -481,7 +493,7 @@ function renderStrat() {
   $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', r.entry === 'repli' ? 'près de l’ancien plus haut' : r.tp >= 9 ? '×10' : pct(r.tp)], ['Stop loss', '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', r.trailing >= 1 ? 'aucun' : nf(r.trailing * 100, 0) + ' %'],
     ['Durée max', dur(r.max_hold)], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', r.entry ? 'RugCheck + holders' : 'RugCheck'],
     ['Tokens suivis', r.source === 'migrations' ? 'Migrations pump.fun' : 'Mis en avant DexScreener'],
-    ...(r.partial_tp ? [['Vente partielle', `${nf(r.partial_fraction * 100, 0)} % à ${pct(r.partial_tp)}`], ['Ensuite', 'stop au prix d’achat']] : []),
+    ...(r.partial_tp ? [['Vente partielle', `${nf(r.partial_fraction * 100, 0)} % à ${pct(r.partial_tp)}`], ['Ensuite', r.breakeven === false ? 'stop inchangé' : 'stop au prix d’achat']] : []),
     ...(r.min_mcap || r.max_mcap ? [['Market cap à l’achat', `${mc(r.min_mcap)} à ${mc(r.max_mcap)}`]] : [])]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
   showTab();
@@ -491,6 +503,7 @@ function showTab() {
   $('tabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   for (const t of ['open', 'closed', 'rules']) $('tab-' + t).hidden = t !== tab;
 }
+$('groups').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b || !ALL) return; group = b.dataset.g; store('pb-group', group); renderHome(); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; showTab(); });
 
 function renderTrades() {
