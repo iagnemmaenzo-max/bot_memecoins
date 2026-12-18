@@ -1,0 +1,2 @@
+date,symbol,reason,cost,proceeds,pnl,minutes,url,mint,pair,opened,entry_price,exit_price,entry_mcap,exit_mcap,peak_mcap,entry_liquidity,exit_liquidity,partial_mcap,source,tp_mcap,sl_mcap,trail_mcap,target_mcap,trailing_pct
+2026-12-18 15:03,PEERSWAP,trailing stop,10.1,8.01,-2.09,13,https://dexscreener.com/solana/9a3s9guhas4scwvctux2asdnucff3xcrxnrprs6ewukt,2RyufpHpe6XYU93a2eqzwkoCsc8RshSWtKoFRXD6ETCH,9a3s9GUHAS4ScWVCTUX2asdnUCFf3XCRXNRPrs6eWUKT,2026-12-18 14:50,6.437e-05,5.445991198e-05,64305,54405,69158,21331,19692,,live,162521,48756,55327,0,0.2
