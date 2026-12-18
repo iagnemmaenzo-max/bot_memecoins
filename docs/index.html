@@ -511,6 +511,7 @@ function render() {
   $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', r.entry === 'repli' ? 'près de l’ancien plus haut' : r.tp >= 9 ? '×10' : pct(r.tp)], ['Stop loss', '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', r.trailing >= 1 ? 'aucun' : nf(r.trailing * 100, 0) + ' %'],
     ['Durée max', dur(r.max_hold)], ['Frais par ordre', nf(r.fee * 100, 1) + ' %'], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', r.entry ? 'RugCheck + holders' : 'RugCheck'],
     ['Source des tokens', r.source === 'migrations' ? 'Migrations pump.fun' : 'Mis en avant DexScreener'],
+    ...(ALL.checks ? [['Prix vérifié', ALL.checks.fast ? `toutes les 3 s (${nf(ALL.checks.fast, 0)} fois, ${Math.round(ALL.checks.priced / Math.max(1, ALL.checks.asked) * 100)} % de réponses)` : 'toutes les 3 s dès qu’une position est ouverte']] : []),
     ...(r.partial_tp ? [['Vente partielle', `${nf(r.partial_fraction * 100, 0)} % à ${pct(r.partial_tp)}`], ['Après la vente partielle', 'stop au prix d’achat']] : []),
     ...(r.min_mcap || r.max_mcap ? [['Market cap à l’achat', `${mc(r.min_mcap)} à ${mc(r.max_mcap)}`]] : [])]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');

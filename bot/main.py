@@ -11,7 +11,7 @@ from . import jupiter
 from . import gecko
 from .strategies import DIP
 from .dexscreener import latest_token_addresses, best_pairs
-from .paper import Paper, write_status, strategy_dir
+from .paper import Paper, write_status, strategy_dir, CHECKS
 from .strategies import STRATEGIES
 from .strategy import snapshot, entry_reason, exit_reason, holders_reason
 
@@ -45,6 +45,9 @@ def fast_check(books, start):
     if not mints:
         return
     live = jupiter.prices(mints)
+    CHECKS["fast"] += 1
+    CHECKS["asked"] += len(mints)
+    CHECKS["priced"] += len(live)
     changed = False
     for b in books:
         sold = False
@@ -55,6 +58,7 @@ def fast_check(books, start):
             s = {"price": price, "liquidity": pos.get("last_liquidity", pos["entry_liquidity"])}
             pos["last_price"] = price
             pos["peak_price"] = max(pos["peak_price"], price)
+            b.track(pos, price)
             reason = exit_reason(pos, s, b.strat)
             if reason and reason != "RUG":
                 sold |= b.handle_exit(addr, s, reason)
@@ -63,6 +67,22 @@ def fast_check(books, start):
             changed = True
     if changed:
         write_status(books, start)
+
+
+def align_with_dexscreener(snaps):
+    """Prix et liquidité des migrations relus sur DexScreener, la source qui suit ensuite la position.
+    GeckoTerminal compte la liquidité autrement (environ 3 fois plus sur PumpSwap) : mélanger les deux
+    sources faisait croire à un rug dès la première minute."""
+    pairs = best_pairs(C.CHAIN, [s["mint"] for s in snaps])
+    out = []
+    for s in snaps:
+        p = pairs.get(s["mint"])
+        if p is None:
+            continue  # pas encore indexé par DexScreener : on ne pourrait pas suivre la position
+        d = snapshot(p)
+        out.append({**s, "price": d["price"] or s["price"], "liquidity": d["liquidity"],
+                    "pair": p.get("pairAddress") or s["pair"]})
+    return out
 
 
 def with_high(s):
@@ -91,6 +111,7 @@ def tick(books, start, verbose=False):
             pos["last_price"] = s["price"]
             pos["last_liquidity"] = s["liquidity"]
             pos["peak_price"] = max(pos["peak_price"], s["price"])
+            b.track(pos, s["price"])
             b.handle_exit(addr, s, exit_reason(pos, s, b.strat))
 
     # 2. Chercher de nouvelles entrées : chaque stratégie lit sa source, puis décide pour elle
@@ -100,8 +121,12 @@ def tick(books, start, verbose=False):
         candidates = [a for a in latest_token_addresses(C.CHAIN) if any(a not in b.seen for b in dex_books)]
         sources["dexscreener"] = [snapshot(p) for p in best_pairs(C.CHAIN, candidates).values()]
     if any(b.p("SOURCE") == "migrations" for b in books):
-        sources["migrations"] = gecko.migrated_pools()
+        sources["migrations"] = align_with_dexscreener(gecko.migrated_pools())
     rug, hold = {}, {}  # RugCheck une seule fois par token
+    names = {}  # un même nom plusieurs fois dans les migrations du moment = série de clones
+    for s in sources.get("migrations", []):
+        n = s["symbol"].strip().lower()
+        names[n] = names.get(n, 0) + 1
     for b in books:
         for s in sources.get(b.p("SOURCE", "dexscreener"), []):
             addr = s["mint"]
@@ -109,7 +134,10 @@ def tick(books, start, verbose=False):
                 continue
             if b.strat.get("ENTRY") == "repli":
                 s = with_high(s)
-            refus = entry_reason(s, b.strat)
+            name = s["symbol"].strip().lower()
+            dup = names.get(name, 0) > 1 and b.p("SOURCE") == "migrations"
+            refus = "clone d'un token déjà vu" if name in b.seen_names or dup else None
+            refus = refus or entry_reason(s, b.strat)
             if refus is None:
                 if b.strat.get("ENTRY"):  # stratégies des vidéos : contrôle des holders
                     if addr not in hold:

@@ -36,15 +36,21 @@ class PaperTest(Base):
     def test_rug_loses_most_of_stake(self):
         pf = paper.Paper()
         pf.buy("a", self.s)
-        pf.sell("a", {"price": 1.0, "liquidity": 1000}, "RUG")
+        pf.sell("a", {"price": 0.05, "liquidity": 1000}, "RUG")  # prix effondré, liquidité retirée
         self.assertLess(pf.balance, C.START_BALANCE_USD - C.POSITION_USD * 0.85)
+
+    def test_flat_price_is_not_a_rug(self):
+        """Liquidité plus basse mais prix stable (autre source, autre façon de compter) : pas un rug."""
+        pos = {"entry_price": 1.0, "peak_price": 1.0, "entry_liquidity": 33_000, "opened_at": time.time()}
+        self.assertIsNone(exit_reason(pos, {"price": 1.0, "liquidity": 11_000}))
+        self.assertEqual(exit_reason(pos, {"price": 0.4, "liquidity": 11_000}), "RUG")
 
     def test_exit_rules(self):
         pos = {"entry_price": 1.0, "peak_price": 1.0, "entry_liquidity": 100_000, "opened_at": time.time()}
         liq = 100_000
         self.assertEqual(exit_reason(pos, {"price": 1.6, "liquidity": liq}), "take profit")
         self.assertEqual(exit_reason(pos, {"price": 0.7, "liquidity": liq}), "stop loss")
-        self.assertEqual(exit_reason(pos, {"price": 1.0, "liquidity": 20_000}), "RUG")
+        self.assertEqual(exit_reason(pos, {"price": 0.5, "liquidity": 20_000}), "RUG")
         self.assertIsNone(exit_reason(pos, {"price": 1.05, "liquidity": liq}))
         pos["peak_price"] = 1.4
         self.assertEqual(exit_reason(pos, {"price": 1.1, "liquidity": liq}), "trailing stop")

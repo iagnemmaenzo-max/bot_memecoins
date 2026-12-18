@@ -37,7 +37,9 @@ TAKE_PROFIT_PCT = 0.50       # +50 %
 STOP_LOSS_PCT = 0.25         # -25 %
 TRAILING_PCT = 0.20          # on sort si on retombe de 20 % sous le plus haut
 MAX_HOLD_MIN = 120
-RUG_LIQUIDITY_DROP = 0.5     # liquidité divisée par 2 => rug, on considère la mise perdue à 90 %
+RUG_LIQUIDITY_DROP = 0.5     # liquidité divisée par 2...
+RUG_PRICE_DROP = 0.3         # ...ET prix en chute d'au moins 30 % => rug, vente au prix réel
+PATH_EVERY_S = 10            # un point de prix toutes les 10 s par position (pour régler SL/TP plus tard)
 
 DATA_DIR = "data"
 HISTORY_POINTS = 3000       # points de courbe gardés pour le tableau de bord

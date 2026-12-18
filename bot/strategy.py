@@ -137,7 +137,8 @@ def holders_reason(h):
 
 def exit_reason(pos, s, strat=None):
     """Retourne la raison de sortie, "partial" pour une vente partielle, ou None pour garder."""
-    if s["liquidity"] < pos["entry_liquidity"] * C.RUG_LIQUIDITY_DROP:
+    if (s["liquidity"] < pos["entry_liquidity"] * C.RUG_LIQUIDITY_DROP
+            and s["price"] <= pos["entry_price"] * (1 - C.RUG_PRICE_DROP)):
         return "RUG"
     change = s["price"] / pos["entry_price"] - 1
     partial = param(strat, "PARTIAL_TP_PCT", 0)

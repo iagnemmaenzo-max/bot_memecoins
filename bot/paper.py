@@ -57,6 +57,7 @@ class Paper:
         self.balance = st.get("balance", C.START_BALANCE_USD)
         self.positions = st.get("positions", {})
         self.seen = set(st.get("seen", []))  # tokens déjà tradés : on n'y revient pas
+        self.seen_names = set(st.get("seen_names", []))  # noms déjà tradés : un même nom relancé = clone
         self.fees_paid = st.get("fees_paid", 0.0)
         self.slippage_paid = st.get("slippage_paid", 0.0)
         self.history = st.get("history", [])  # [[timestamp, valeur totale], ...]
@@ -69,7 +70,7 @@ class Paper:
     def save(self):
         with open(self.state_path, "w") as f:
             json.dump({"balance": self.balance, "positions": self.positions,
-                       "seen": sorted(self.seen), "fees_paid": self.fees_paid,
+                       "seen": sorted(self.seen), "seen_names": sorted(self.seen_names), "fees_paid": self.fees_paid,
                        "slippage_paid": self.slippage_paid, "history": self.history,
                        "started_at": self.started_at, "rejects": self.rejects}, f)
 
@@ -97,12 +98,13 @@ class Paper:
         if s.get("target_price"):  # stratégie « repli » : vendre près de l'ancien plus haut
             self.positions[addr]["target_price"] = s["target_price"]
         self.seen.add(addr)
+        self.seen_names.add(s["symbol"].strip().lower())
         print(f"  [{self.strat['id']}] ACHAT  {s['symbol']:<12} {size:.2f}$ @ {fill:.8g} (slippage {slip:.1%})")
         return True
 
     def _execute_sale(self, tokens, s, rug=False):
         """Vend `tokens` au prix de s, frais et slippage compris. Retourne le montant encaissé."""
-        gross = tokens * s["price"] * (0.1 if rug else 1)  # après un rug on revend rarement quelque chose
+        gross = tokens * s["price"]  # au vrai prix : l'impact sur une liquidité retirée fait le reste
         slip = price_impact(gross, max(s["liquidity"], 1)) + C.EXTRA_SLIPPAGE_PCT
         after_slip = gross * (1 - slip)
         proceeds = max(after_slip * (1 - C.FEE_PCT) - C.FIXED_FEE_USD, 0)
@@ -110,6 +112,15 @@ class Paper:
         self.fees_paid += after_slip * C.FEE_PCT + C.FIXED_FEE_USD
         self.balance += proceeds
         return proceeds
+
+    def track(self, pos, price):
+        """Garde un point de prix toutes les PATH_EVERY_S secondes, pour rejouer SL/TP/trailing plus tard."""
+        path = pos.setdefault("path", [])
+        now = time.time()
+        if not path or now - path[-1][0] >= C.PATH_EVERY_S:
+            path.append([round(now), price])
+            if len(path) > 2000:
+                del path[1:len(path) - 1999]
 
     def sell_part(self, addr, s):
         """Vente partielle (stratégie « vente en deux fois »)."""
@@ -124,6 +135,10 @@ class Paper:
 
     def sell(self, addr, s, reason):
         pos = self.positions.pop(addr)
+        self.track(pos, s["price"])
+        with open(os.path.join(os.path.dirname(self.trades_path), "paths.jsonl"), "a") as f:
+            f.write(json.dumps({"mint": addr, "symbol": pos["symbol"], "reason": reason,
+                                "entry": pos["entry_price"], "path": pos.get("path", [])}) + "\n")
         proceeds = self._execute_sale(pos["tokens"], s, rug=(reason == "RUG")) + pos.get("realized", 0)
         pnl = proceeds - pos["cost"]
         held = (time.time() - pos["opened_at"]) / 60
@@ -222,9 +237,12 @@ class Paper:
         }
 
 
+CHECKS = {"fast": 0, "priced": 0, "asked": 0, "since": int(time.time())}  # vérifications rapides (ce run)
+
+
 def write_status(books, compare_start):
     """data/status.json : les stratégies, classées par le tableau de bord."""
     out = {"updated_at": int(time.time()), "chain": C.CHAIN, "compare_start": int(compare_start),
-           "strategies": [b.status(compare_start) for b in books]}
+           "checks": CHECKS, "strategies": [b.status(compare_start) for b in books]}
     with open(os.path.join(C.DATA_DIR, "status.json"), "w") as f:
         json.dump(out, f)
