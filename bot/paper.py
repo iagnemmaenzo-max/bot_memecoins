@@ -10,7 +10,8 @@ from .strategies import param
 
 FIELDS = ["date", "symbol", "reason", "cost", "proceeds", "pnl", "minutes", "url",
           "mint", "pair", "opened", "entry_price", "exit_price", "entry_mcap", "exit_mcap", "peak_mcap",
-          "entry_liquidity", "exit_liquidity", "partial_mcap", "source"]
+          "entry_liquidity", "exit_liquidity", "partial_mcap", "source",
+          "tp_mcap", "sl_mcap", "trail_mcap", "target_mcap", "trailing_pct"]
 
 
 def read_trades(path):
@@ -143,6 +144,24 @@ class Paper:
         pos["partial_mcap"] = s["price"] * pos.get("supply", 0)
         print(f"  [{self.strat['id']}] VENTE PARTIELLE {pos['symbol']:<12} +{got:.2f}$")
 
+    def levels(self, pos):
+        """Niveaux de sortie de la position, en market cap : take profit, stop loss, trailing, objectif."""
+        sup = pos.get("supply") or 0
+        e = pos["entry_price"]
+        trail = self.p("TRAILING_PCT")
+        if pos.get("partial_done") and self.p("BREAKEVEN_STOP", True):
+            sl = e  # après la vente partielle : stop remonté au prix d'achat
+        else:
+            sl = e * (1 - self.p("STOP_LOSS_PCT"))
+        return {
+            "tp_mcap": round(e * (1 + self.p("TAKE_PROFIT_PCT")) * sup),
+            "sl_mcap": round(sl * sup),
+            # trailing : actif seulement une fois au-dessus du prix d'achat
+            "trail_mcap": round(pos["peak_price"] * (1 - trail) * sup) if trail < 1 and pos["peak_price"] > e else 0,
+            "target_mcap": round(pos["target_price"] * sup) if pos.get("target_price") else 0,
+            "trailing_pct": trail if trail < 1 else 0,
+        }
+
     def sell(self, addr, s, reason):
         pos = self.positions.pop(addr)
         self.track(pos, s["price"])
@@ -167,6 +186,7 @@ class Paper:
             "entry_liquidity": round(pos["entry_liquidity"]), "exit_liquidity": round(s["liquidity"]),
             "partial_mcap": round(pos["partial_mcap"]) if pos.get("partial_mcap") else "",
             "source": "live",
+            **self.levels({**pos, "peak_price": max(pos["peak_price"], s["price"])}),
         })
         write_trades(rows, self.trades_path)
 
@@ -230,7 +250,7 @@ class Paper:
                  "liquidity": round(p.get("last_liquidity", p["entry_liquidity"])),
                  "value": round(p["tokens"] * p["last_price"] + p.get("realized", 0), 2),
                  "change": round(p["last_price"] / p["entry_price"] - 1, 4),
-                 "minutes": round((time.time() - p["opened_at"]) / 60)}
+                 "minutes": round((time.time() - p["opened_at"]) / 60), **self.levels(p)}
                 for a, p in self.positions.items()
             ],
             "trades": trades[-100:][::-1],

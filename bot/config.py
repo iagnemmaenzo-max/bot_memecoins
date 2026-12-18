@@ -5,8 +5,8 @@ POLL_SECONDS = 30            # recherche de nouveaux tokens + contrôle complet 
 FAST_SECONDS = 3             # surveillance des positions ouvertes (prix Jupiter, temps réel)
 
 # --- Capital fictif ---
-START_BALANCE_USD = 1000.0
-POSITION_USD = 50.0          # mise par trade
+START_BALANCE_USD = 100.0
+POSITION_USD = 10.0          # mise par trade
 MAX_OPEN_POSITIONS = 5
 
 # --- Coûts réels simulés (c'est ce qui tue la plupart des stratégies) ---
@@ -41,7 +41,7 @@ RUG_LIQUIDITY_DROP = 0.5     # liquidité divisée par 2...
 RUG_PRICE_DROP = 0.3         # ...ET prix en chute d'au moins 30 % => rug, vente au prix réel
 # Changer cette valeur remet tous les portefeuilles à 1000 $ au prochain lancement
 # (l'ancien historique est rangé dans data/archive/<valeur>/).
-RESET_ID = "2026-12-18-faux-rugs-corriges"
+RESET_ID = "2026-12-18-100-dollars"
 PATH_EVERY_S = 10            # un point de prix toutes les 10 s par position (pour régler SL/TP plus tard)
 
 DATA_DIR = "data"

@@ -184,7 +184,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .scale-legend dt { font-size: var(--t-sm); color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .scale-legend dt i { width: 8px; height: 8px; border-radius: 50%; }
 .scale-legend dd { margin: 2px 0 0; font-weight: 600; }
-.kv { margin: var(--s4) 0 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.kv { margin: var(--s4) 0 0; display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, auto); }
 .kv dt, .kv dd { margin: 0; padding: var(--s3) 0; border-bottom: 1px solid var(--border); }
 .kv dt { color: var(--fg-2); }
 .kv dd { text-align: right; font-weight: 600; padding-left: var(--s3); }
@@ -265,7 +265,7 @@ footer { max-width: var(--max); margin: 0 auto; padding: 0 var(--s4) var(--s8); 
 
   <!-- 1. accueil : classement -->
   <section class="view" id="v-strategies" aria-labelledby="t-strategies">
-    <div class="head"><h1 id="t-strategies">Les stratégies</h1><p id="home-sub">Argent fictif, 1 000 $ chacune au départ.</p></div>
+    <div class="head"><h1 id="t-strategies">Les stratégies</h1><p id="home-sub">Argent fictif.</p></div>
     <div class="seg" role="group" aria-label="Groupe de stratégies" id="groups" style="position:static">
       <button type="button" data-g="trailing" aria-pressed="true">Avec trailing</button>
       <button type="button" data-g="fixe" aria-pressed="false">Stop fixe</button>
@@ -273,7 +273,7 @@ footer { max-width: var(--max); margin: 0 auto; padding: 0 var(--s4) var(--s8); 
     <p class="note" id="group-note"></p>
     <div class="card total"><span class="label">Les 6 ensemble</span><b id="total" class="sk">0,00 $</b></div>
     <div class="strats" id="strats"></div>
-    <p class="note">Classées par résultat : trades fermés + positions encore ouvertes. Touchez une stratégie pour tout voir.</p>
+    <p class="note">Toujours dans le même ordre dans les deux onglets : le n° 1 « stop fixe » est le jumeau du n° 1 « avec trailing ». Résultat = trades fermés + positions encore ouvertes.</p>
   </section>
 
   <!-- 2. une stratégie -->
@@ -334,7 +334,7 @@ footer { max-width: var(--max); margin: 0 auto; padding: 0 var(--s4) var(--s8); 
     <div class="card">
       <h2>Comment lire cette page</h2>
       <p class="note" style="margin-bottom:var(--s3)"><a href="recherche/bots.html" style="color:var(--accent);font-weight:600">Voir le schéma : comment marchent les 6 bots →</a></p>
-      <p class="note">Chaque stratégie a son propre portefeuille fictif de 1 000 $, mise de 50 $ par trade, frais et slippage compris. Le bot tourne sur GitHub Actions et enregistre ses résultats toutes les 5 minutes ; la page se met à jour chaque minute. La market cap (MC) d’un token = son prix × le nombre de tokens en circulation. Barre verte à gauche d’une ligne = gain, rouge = perte, couleur d’accent = achat encore ouvert.</p>
+      <p class="note">Chaque stratégie a son propre portefeuille fictif de <span id="bot-start">100 $</span>, mise de <span id="bot-pos">10 $</span> par trade, frais et slippage compris. Le bot tourne sur GitHub Actions et enregistre ses résultats toutes les 5 minutes ; la page se met à jour chaque minute. La market cap (MC) d’un token = son prix × le nombre de tokens en circulation. Barre verte à gauche d’une ligne = gain, rouge = perte, couleur d’accent = achat encore ouvert.</p>
     </div>
   </section>
 </main>
@@ -380,7 +380,7 @@ const GROUP_NOTE = {trailing: 'Le stop suit le prix quand il monte (trailing) : 
   fixe: 'Mêmes bots, mêmes achats, mêmes objectifs, mais sans trailing : le stop loss est fixé à l’achat et ne bouge jamais.'};
 const normalize = j => j.strategies ? j : {updated_at: j.updated_at, compare_start: null, strategies: [{id: 'actuelle', name: 'Actuelle', short: 'Actuelle', ...j}]};
 const total = s => s.compare ? s.compare.pnl + s.compare.open_pnl : s.equity - s.start_balance;
-const ranked = () => [...ALL.strategies].sort((a, b) => total(b) - total(a));
+const ranked = () => ALL.strategies;  // ordre fixe, le même dans les deux onglets
 const byId = id => ALL && ALL.strategies.find(s => s.id === id);
 
 /* ---------- mini-courbe des cartes ---------- */
@@ -460,12 +460,13 @@ function renderHome() {
   $('group-note').textContent = hasFixe ? GROUP_NOTE[group] : '';
   const l = ranked().filter(s => groupOf(s) === group), sum = l.reduce((a, s) => a + total(s), 0);
   $('total').className = cls(sum); $('total').textContent = usd(sum, 1);
-  $('home-sub').textContent = `Argent fictif, 1 000 $ chacune au départ${ALL.compare_start ? `, comparées depuis le ${fdt(new Date(ALL.compare_start * 1000))}` : ''}.`;
+  const s0 = ALL.strategies[0];
+  $('home-sub').textContent = `Argent fictif : ${usd(s0.start_balance).replace(',00', '')} chacune au départ, ${usd(s0.rules.position).replace(',00', '')} par trade${ALL.compare_start ? `, comparées depuis le ${fdt(new Date(ALL.compare_start * 1000))}` : ''}.`;
   $('strats').innerHTML = l.map((s, i) => {
     const t = total(s), c = s.compare || {trades: s.stats.trades, wins: s.stats.wins, open: s.positions.length};
     const d = c.trades ? `${c.trades} trade${c.trades > 1 ? 's' : ''}, ${Math.round(c.wins / c.trades * 100)} % gagnants` : 'aucun trade pour l’instant';
-    return `<a class="sc ${i === 0 && t > 0 ? 'first' : ''}" href="#s/${esc(s.id)}" aria-label="${esc(s.name)}, rang ${i + 1}, ${esc(usd(t, 1))}">
-      <span class="n"><span class="rk">${i + 1}</span>${esc(s.name)}</span><span class="v ${cls(t)}">${usd(t, 1)}${icon('chev', 18)}</span>
+    return `<a class="sc" href="#s/${esc(s.id)}" aria-label="${esc(s.name)}, rang ${i + 1}, ${esc(usd(t, 1))}">
+      <span class="n"><span class="rk">${i + 1}</span>${esc(s.name.replace(' · stop fixe', ''))}</span><span class="v ${cls(t)}">${usd(t, 1)}${icon('chev', 18)}</span>
       <span class="d">${d}</span><span class="d2">${c.open ? `${c.open} en cours` : ''}</span>${spark(s.history)}</a>`;
   }).join('');
 }
@@ -538,6 +539,8 @@ function renderFeed() {
 }
 
 function renderBot() {
+  const s0 = ALL.strategies[0];
+  $('bot-start').textContent = usd(s0.start_balance).replace(',00', ''); $('bot-pos').textContent = usd(s0.rules.position).replace(',00', '');
   const c = ALL.checks, stale = Date.now() / 1000 - ALL.updated_at > 20 * 60;
   $('bot-info').innerHTML = [['État', stale ? 'Arrêté' : 'Actif'], ['Dernière mise à jour', ago(ALL.updated_at)], ['Stratégies testées', ALL.strategies.length],
     ['Prix vérifié', c && c.fast ? `toutes les 3 s (${Math.round(c.priced / Math.max(1, c.asked) * 100)} % de réponses)` : 'toutes les 3 s dès qu’une position est ouverte']]
@@ -583,6 +586,21 @@ function links(mint, pair) {
   const addr = B58.test(mint || '') ? `<div class="addr"><code>${esc(mint)}</code><button class="iconbtn" type="button" data-copy="${esc(mint)}" aria-label="Copier l’adresse du token">${icon('copy', 18)}</button></div>` : '';
   return addr + (out.length ? `<div class="actions">${out.join('')}</div>` : '');
 }
+/* niveaux TP / SL / trailing, en market cap */
+function exitRows(x, sid, reason) {
+  const s = byId(sid), r = (s && s.rules) || {};
+  const on = (...k) => k.includes(reason) ? '<br><b style="color:var(--accent)">← vendu ici</b>' : '';
+  const sm = t => ` <span class="muted">${t}</span>`;
+  if (!+x.tp_mcap && !+x.sl_mcap) return [];
+  const rows = [['Niveaux de sortie']];
+  if (+x.target_mcap) rows.push(['Objectif', mc(x.target_mcap) + sm('ancien haut') + on('retour vers le plus haut')]);
+  if (r.tp < 9) rows.push(['Take profit (TP)', mc(x.tp_mcap) + sm(pct(r.tp)) + on('take profit')]);
+  if (+x.partial_mcap || r.partial_tp) rows.push(['Vente de la moitié', +x.partial_mcap ? mc(x.partial_mcap) + sm('faite') : sm(pct(r.partial_tp))]);
+  const moved = +x.partial_mcap && r.breakeven !== false;
+  rows.push(['Stop loss (SL)', mc(x.sl_mcap) + sm(moved ? 'au prix d’achat' : '−' + nf(r.sl * 100, 0) + ' %, fixe') + on('stop loss', 'stop au prix d\'achat')]);
+  rows.push(['Trailing (TL)', !(+x.trailing_pct) ? 'aucun' : (+x.trail_mcap ? mc(x.trail_mcap) : 'pas encore actif') + sm('−' + nf(x.trailing_pct * 100, 0) + ' % du haut') + on('trailing stop')]);
+  return rows;
+}
 const kv = rows => `<dl class="kv">${rows.map(r => r.length === 1 ? `<dt class="grp">${r[0]}</dt>` : `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>`;
 const price = v => +v ? Number(v).toPrecision(4).replace('.', ',') + ' $' : 'n/d';
 const chg = (a, b) => +a && +b ? `<span class="${cls(b - a)}">${arrow(b - a)}${pct(b / a - 1)}</span>` : 'n/d';
@@ -597,6 +615,7 @@ function tradeDetail(t, s) {
     ${kv([
       ['Market cap'], ['À l’achat', mc(em)], ...(+t.partial_mcap ? [['Moitié vendue à', mc(t.partial_mcap)]] : []), ['À la vente', mc(xm)], ['Plus haut pendant le trade', mc(pm)],
       ['Variation achat → vente', chg(em, xm)], ['Vendu par rapport au plus haut', chg(pm, xm)],
+      ...exitRows(t, s.id, t.reason),
       ['Trade'], ['Ouvert', fdt(parseUTC(t.opened))], ['Fermé', fdt(parseUTC(t.date))], ['Durée', dur(t.minutes)], ['Sortie', esc(reasons[t.reason] || t.reason)],
       ['Prix d’achat', price(t.entry_price)], ['Prix de vente', price(t.exit_price)],
       ['Liquidité à l’achat', mc(t.entry_liquidity)], ['Liquidité à la vente', mc(t.exit_liquidity)],
@@ -613,7 +632,7 @@ function posDetail(p, s) {
     <div class="big-pnl ${cls(c)}">${pct(c)} <small>(${usd(p.value - p.cost, 1)})</small></div>
     ${+p.entry_mcap ? scale(+p.entry_mcap, +p.mcap, +p.peak_mcap, true) : ''}
     ${kv([['Market cap'], ['À l’achat', mc(p.entry_mcap)], ['Actuelle', mc(p.mcap)], ['Plus haut depuis l’achat', mc(p.peak_mcap)], ['Variation', chg(p.entry_mcap, p.mcap)],
-      ...(+p.partial_mcap ? [['Moitié vendue à', mc(p.partial_mcap)]] : []),
+      ...exitRows(p, s.id, ''),
       ['Position'], ['Ouverte', fdt(parseUTC(p.opened))], ['Liquidité actuelle', mc(p.liquidity)], ['Mise', usd(p.cost)], ...(+p.realized ? [['Déjà encaissé', usd(p.realized)]] : []), ['Vaut maintenant', usd(p.value)]])}
     ${links(p.mint, p.pair)}`;
 }

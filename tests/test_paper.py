@@ -215,10 +215,10 @@ class FixedStopTest(Base):
         st = STRAT["actuelle-fixe"]
         os.makedirs(paper.strategy_dir(st["id"]), exist_ok=True)
         with open(os.path.join(paper.strategy_dir(st["id"]), "state.json"), "w") as f:
-            json.dump({"balance": 900, "positions": {"X": {}}}, f)   # ancien état, avant le miroir
+            json.dump({"balance": 90, "positions": {"X": {}}}, f)   # ancien état, avant le miroir
         pf = paper.Paper(st)
-        self.assertEqual(pf.balance, 1000)
+        self.assertEqual(pf.balance, C.START_BALANCE_USD)
         self.assertEqual(pf.positions, {})
-        pf.balance = 950
+        pf.balance = 95
         pf.save()
-        self.assertEqual(paper.Paper(st).balance, 950)  # une seule fois
+        self.assertEqual(paper.Paper(st).balance, 95)  # une seule fois
