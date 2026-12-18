@@ -1,2 +1,3 @@
 date,symbol,reason,cost,proceeds,pnl,minutes,url,mint,pair,opened,entry_price,exit_price,entry_mcap,exit_mcap,peak_mcap,entry_liquidity,exit_liquidity,partial_mcap,source
 2026-12-18 12:59,SAKURA,stop loss,50.1,1.53,-48.57,3,https://dexscreener.com/solana/8M8A2dWrys3Qfd8fJVM18e7yhrLbHXQFRg2jxdeDpfDV,B9XBKMLMvThP2MbhPvieEjZxRVWvPGTigC7EWWKYpump,8M8A2dWrys3Qfd8fJVM18e7yhrLbHXQFRg2jxdeDpfDV,2026-12-18 12:56,3.196e-05,1.094874796e-06,58296,1997,67486,10351,11161,,live
+2026-12-18 13:55,BALL,trailing stop,50.1,93.23,43.13,24,https://dexscreener.com/solana/5V66D7vkoMfqvmiSv37zgk2tRWn82MgNVbZbVQtmz8yV,3mpLFcLx7dbr7KtffUsjTeqSZnjiQp176jyNr3MDpump,5V66D7vkoMfqvmiSv37zgk2tRWn82MgNVbZbVQtmz8yV,2026-12-18 13:31,7.644e-05,0.0001391661151,76110,138565,201681,16884,25177,160456,live
