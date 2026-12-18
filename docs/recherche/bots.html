@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comment marchent les 6 bots</title>
+<meta name="theme-color" content="#0d1017">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Skin : celui du tableau de bord (sombre, accent ambre). */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #0d1017; --paper-2: #161a23; --ink: #F4F5F7; --muted: #A5ACBA; --soft: #8a92a3;
+    --rule: rgba(255,255,255,0.10); --accent: #F59E0B; --up: #4ade80; --down: #ff7b7b;
+    --sans: 'Geist', system-ui, sans-serif; --serif: 'Instrument Serif', serif; --mono: 'Geist Mono', ui-monospace, monospace;
+  }
+  body { font-family: var(--sans); background: var(--paper); color: var(--ink); padding: 3rem 1.25rem 4rem; line-height: 1.55; }
+  .frame { max-width: 1140px; margin: 0 auto; }
+  a { color: var(--accent); }
+  .eyebrow { font-family: var(--mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+  h1 { font-family: var(--serif); font-size: clamp(2rem, 4vw + 0.75rem, 3rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+  .lede { color: var(--muted); max-width: 62ch; margin: 0.75rem 0 2.5rem; font-size: 1.05rem; }
+  h2 { font-family: var(--serif); font-size: 1.75rem; font-weight: 400; margin: 3rem 0 0.25rem; }
+  h2 + p { color: var(--muted); margin-bottom: 1.25rem; max-width: 66ch; }
+  .diagram-container { width: 100%; overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; }
+  svg { display: block; }
+  .scroll-hint { display: none; font-family: var(--mono); font-size: 0.75rem; color: var(--soft); margin-top: 0.5rem; }
+  @media (max-width: 1100px) { .scroll-hint { display: block; } }
+  .cards { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 12px; }
+  .card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 1.1rem 1.2rem; }
+  .card .k { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--soft); }
+  .card h3 { font-size: 1.05rem; font-weight: 600; margin: 0.2rem 0 0.5rem; }
+  .card ul { list-style: none; display: grid; gap: 0.3rem; color: #D3D7DF; font-size: 0.92rem; }
+  .card li::before { content: "– "; color: var(--soft); }
+  .card .same { color: var(--muted); font-size: 0.92rem; }
+  .card.focus { border-color: var(--accent); }
+  .verdict { margin-top: 2.5rem; padding: 1.25rem 1.4rem; border-left: 2px solid var(--accent); background: var(--paper-2); border-radius: 0 6px 6px 0; }
+  .verdict p { font-family: var(--serif); font-style: italic; font-size: 1.3rem; line-height: 1.35; }
+  .verdict small { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.92rem; }
+  footer { margin-top: 2rem; color: var(--soft); font-size: 0.85rem; }
+  @media (max-width: 860px) { .cards { grid-template-columns: 1fr; } }
+  @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0 !important; width: 100%; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Paper bot · 6 stratégies en argent fictif</p>
+  <h1>Comment marchent les 6 bots</h1>
+  <p class="lede">Ils tournent tous avec la même boucle. Ce qui change d’un bot à l’autre, c’est deux choses : <strong>quels tokens il accepte</strong> et <strong>à quel moment il revend</strong>.</p>
+
+  <h2>1. La boucle commune</h2>
+  <p>Toutes les 30 secondes, chaque bot regarde les nouveaux tokens. Une fois qu’il a acheté, il vérifie le prix toutes les 3 secondes.</p>
+  <div class="diagram-container">
+    <svg viewBox="0 0 1100 420" style="min-width:1100px;width:100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="bots-boucle-title bots-boucle-desc">
+      <title id="bots-boucle-title">La boucle commune des 6 bots</title>
+      <desc id="bots-boucle-desc">Deux sources de tokens alimentent les filtres d’entrée propres à chaque bot, puis l’anti-arnaque, l’achat fictif de 50 dollars, la surveillance du prix toutes les 3 secondes et la vente.</desc>
+      <defs>
+        <marker id="bb-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A5ACBA"/></marker>
+        <marker id="bb-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F59E0B"/></marker>
+        <pattern id="bb-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.06)"/></pattern>
+      </defs>
+      <rect width="1100" height="420" fill="#0d1017"/>
+      <rect width="1100" height="420" fill="url(#bb-dots)"/>
+
+      <!-- flèches d'abord -->
+      <path d="M248,102 H266 Q274,102 274,110 V148 Q274,156 282,156 H298" fill="none" stroke="#A5ACBA" stroke-width="1.4" marker-end="url(#bb-arrow)"/>
+      <path d="M248,234 H266 Q274,234 274,226 V188 Q274,180 282,180 H298" fill="none" stroke="#A5ACBA" stroke-width="1.4" marker-end="url(#bb-arrow)"/>
+      <line x1="460" y1="168" x2="498" y2="168" stroke="#A5ACBA" stroke-width="1.4" marker-end="url(#bb-arrow)"/>
+      <line x1="650" y1="168" x2="688" y2="168" stroke="#A5ACBA" stroke-width="1.4" marker-end="url(#bb-arrow)"/>
+      <line x1="840" y1="168" x2="878" y2="168" stroke="#A5ACBA" stroke-width="1.4" marker-end="url(#bb-arrow)"/>
+      <line x1="970" y1="208" x2="970" y2="266" stroke="#F59E0B" stroke-width="1.6" marker-end="url(#bb-arrow-accent)"/>
+      <rect x="984" y="228" width="92" height="20" fill="#0d1017"/>
+      <text x="990" y="242" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.06em" fill="#F59E0B">UNE RÈGLE ?</text>
+
+      <!-- source A -->
+      <rect x="40" y="64" width="208" height="76" rx="6" fill="#0d1017"/>
+      <rect x="40" y="64" width="208" height="76" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <rect x="52" y="76" width="56" height="16" rx="2" fill="rgba(96,165,250,0.16)"/>
+      <text x="80" y="88" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#93c5fd">SOURCE</text>
+      <text x="52" y="112" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">DexScreener</text>
+      <text x="52" y="130" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">Actuelle · 2 temps · Plage</text>
+
+      <!-- source B -->
+      <rect x="40" y="196" width="208" height="76" rx="6" fill="#0d1017"/>
+      <rect x="40" y="196" width="208" height="76" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <rect x="52" y="208" width="56" height="16" rx="2" fill="rgba(96,165,250,0.16)"/>
+      <text x="80" y="220" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#93c5fd">SOURCE</text>
+      <text x="52" y="244" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">Migrations pump.fun</text>
+      <text x="52" y="262" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">Trencheurs · Repli · 1:10</text>
+
+      <!-- filtres -->
+      <rect x="300" y="130" width="160" height="76" rx="6" fill="#0d1017"/>
+      <rect x="300" y="130" width="160" height="76" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <rect x="312" y="142" width="44" height="16" rx="2" fill="rgba(255,255,255,0.08)"/>
+      <text x="334" y="154" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#A5ACBA">TRI</text>
+      <text x="312" y="178" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">Filtres d’entrée</text>
+      <text x="312" y="196" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">propres à chaque bot</text>
+
+      <!-- anti-arnaque -->
+      <rect x="500" y="130" width="150" height="76" rx="6" fill="#0d1017"/>
+      <rect x="500" y="130" width="150" height="76" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <rect x="512" y="142" width="60" height="16" rx="2" fill="rgba(255,123,123,0.14)"/>
+      <text x="542" y="154" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#ffb0b0">SÉCURITÉ</text>
+      <text x="512" y="178" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">Anti-arnaque</text>
+      <text x="512" y="196" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">RugCheck + clones</text>
+
+      <!-- achat -->
+      <rect x="690" y="130" width="150" height="76" rx="6" fill="#0d1017"/>
+      <rect x="690" y="130" width="150" height="76" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <rect x="702" y="142" width="48" height="16" rx="2" fill="rgba(74,222,128,0.14)"/>
+      <text x="726" y="154" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#86efac">ACHAT</text>
+      <text x="702" y="178" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">Achat fictif</text>
+      <text x="702" y="196" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">50 $ · 5 max</text>
+
+      <!-- surveillance (focal) -->
+      <rect x="880" y="130" width="180" height="76" rx="6" fill="#0d1017"/>
+      <rect x="880" y="130" width="180" height="76" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+      <rect x="892" y="142" width="56" height="16" rx="2" fill="#F59E0B"/>
+      <text x="920" y="154" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#1a1203">RAPIDE</text>
+      <text x="892" y="178" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">Surveille le prix</text>
+      <text x="892" y="196" font-family="Geist Mono, monospace" font-size="10.5" fill="#F4F5F7">Jupiter · toutes les 3 s</text>
+
+      <!-- vente -->
+      <rect x="880" y="268" width="180" height="76" rx="6" fill="#0d1017"/>
+      <rect x="880" y="268" width="180" height="76" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <rect x="892" y="280" width="48" height="16" rx="2" fill="rgba(255,255,255,0.08)"/>
+      <text x="916" y="292" text-anchor="middle" font-family="Geist Mono, monospace" font-size="9" letter-spacing="0.08em" fill="#A5ACBA">SORTIE</text>
+      <text x="892" y="316" font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7">Vente</text>
+      <text x="892" y="334" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">objectif · stop · durée</text>
+
+      <!-- note sur les coûts -->
+      <line x1="40" y1="300" x2="40" y2="344" stroke="#F59E0B" stroke-width="2"/>
+      <text x="56" y="316" font-family="Instrument Serif, serif" font-style="italic" font-size="20" fill="#F4F5F7">Le piège : un aller-retour coûte déjà environ 4 %.</text>
+      <text x="56" y="338" font-family="Geist, sans-serif" font-size="13" fill="#A5ACBA">1 % de frais + 1 % de glissement à l’achat et à la vente, plus 0,10 $ par transaction.</text>
+
+      <!-- légende -->
+      <line x1="40" y1="372" x2="1060" y2="372" stroke="rgba(255,255,255,0.10)"/>
+      <rect x="40" y="390" width="20" height="12" rx="2" fill="#161a23" stroke="rgba(255,255,255,0.22)"/>
+      <text x="68" y="400" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Étape commune aux 6 bots</text>
+      <rect x="280" y="390" width="20" height="12" rx="2" fill="rgba(245,158,11,0.12)" stroke="#F59E0B"/>
+      <text x="308" y="400" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Ce qui décide du bon moment pour vendre</text>
+    </svg>
+  </div>
+  <p class="scroll-hint">Glisse le schéma vers la gauche pour tout voir →</p>
+
+  <h2>2. Où chaque bot revend</h2>
+  <p>Chaque colonne part du prix d’achat. Le rouge, c’est ce qu’il accepte de perdre avant de couper. Le vert, jusqu’où il espère monter avant de tout vendre. L’échelle est logarithmique : ×10 tient dans la page.</p>
+  <div class="diagram-container">
+    <svg viewBox="0 0 1100 600" style="min-width:1100px;width:100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="bots-sorties-title bots-sorties-desc">
+      <title id="bots-sorties-title">Les règles de sortie des 6 bots</title>
+      <desc id="bots-sorties-desc">Pour chaque bot, la perte maximale avant le stop loss et l’objectif de gain, de +50 % pour l’Actuelle jusqu’à ×10 pour les Trencheurs, avec les ventes partielles.</desc>
+      <rect width="1100" height="600" fill="#0d1017"/>
+
+      <!-- groupes -->
+      <text x="350" y="40" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.14em" fill="#A5ACBA">DEXSCREENER · TOKENS MIS EN AVANT</text>
+      <text x="840" y="40" text-anchor="middle" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.14em" fill="#A5ACBA">MIGRATIONS PUMP.FUN · TOKENS JEUNES</text>
+      <line x1="595" y1="24" x2="595" y2="532" stroke="rgba(255,255,255,0.14)" stroke-dasharray="4,4"/>
+
+      <!-- grille (échelle log) -->
+      <g font-family="Geist Mono, monospace" font-size="11" fill="#8a92a3" text-anchor="end">
+        <line x1="112" y1="80" x2="1060" y2="80" stroke="rgba(255,255,255,0.06)"/><text x="100" y="84">+900 %</text>
+        <line x1="112" y1="188" x2="1060" y2="188" stroke="rgba(255,255,255,0.06)"/><text x="100" y="192">+350 %</text>
+        <line x1="112" y1="298" x2="1060" y2="298" stroke="rgba(255,255,255,0.06)"/><text x="100" y="302">+100 %</text>
+        <line x1="112" y1="336" x2="1060" y2="336" stroke="rgba(255,255,255,0.06)"/><text x="100" y="340">+50 %</text>
+        <line x1="112" y1="430" x2="1060" y2="430" stroke="rgba(255,255,255,0.06)"/><text x="100" y="434">−25 %</text>
+      </g>
+      <line x1="112" y1="391" x2="1060" y2="391" stroke="rgba(255,255,255,0.45)"/>
+      <text x="100" y="395" text-anchor="end" font-family="Geist Mono, monospace" font-size="11" font-weight="600" fill="#F4F5F7">ACHAT</text>
+
+      <!-- Actuelle -->
+      <rect x="188" y="336" width="24" height="55" fill="#4ade80" fill-opacity="0.85"/>
+      <rect x="188" y="391" width="24" height="39" fill="#ff7b7b" fill-opacity="0.85"/>
+      <text x="220" y="344" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">+50 %</text>
+      <text x="220" y="432" font-family="Geist Mono, monospace" font-size="11" fill="#ff7b7b">−25 %</text>
+
+      <!-- 2 temps -->
+      <rect x="338" y="267" width="24" height="124" fill="#4ade80" fill-opacity="0.85"/>
+      <rect x="338" y="391" width="24" height="39" fill="#ff7b7b" fill-opacity="0.85"/>
+      <circle cx="350" cy="356" r="7" fill="#F59E0B" stroke="#0d1017" stroke-width="2"/>
+      <text x="370" y="275" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">+150 %</text>
+      <text x="370" y="360" font-family="Geist Mono, monospace" font-size="11" fill="#F59E0B">½ à +30 %</text>
+      <text x="370" y="432" font-family="Geist Mono, monospace" font-size="11" fill="#ff7b7b">−25 %</text>
+
+      <!-- Plage MC -->
+      <rect x="488" y="336" width="24" height="55" fill="#4ade80" fill-opacity="0.85"/>
+      <rect x="488" y="391" width="24" height="39" fill="#ff7b7b" fill-opacity="0.85"/>
+      <text x="520" y="344" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">+50 %</text>
+      <text x="520" y="432" font-family="Geist Mono, monospace" font-size="11" fill="#ff7b7b">−25 %</text>
+
+      <!-- Trencheurs -->
+      <rect x="678" y="80" width="24" height="311" fill="#4ade80" fill-opacity="0.85"/>
+      <rect x="678" y="391" width="24" height="39" fill="#ff7b7b" fill-opacity="0.85"/>
+      <circle cx="690" cy="298" r="7" fill="#F59E0B" stroke="#0d1017" stroke-width="2"/>
+      <text x="710" y="88" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">×10</text>
+      <text x="710" y="302" font-family="Geist Mono, monospace" font-size="11" fill="#F59E0B">½ à ×2</text>
+      <text x="710" y="432" font-family="Geist Mono, monospace" font-size="11" fill="#ff7b7b">−25 %</text>
+
+      <!-- Repli -->
+      <rect x="828" y="348" width="24" height="43" fill="#4ade80" fill-opacity="0.85"/>
+      <rect x="828" y="282" width="24" height="66" fill="#4ade80" fill-opacity="0.30" stroke="#4ade80" stroke-dasharray="3,3"/>
+      <rect x="828" y="391" width="24" height="48" fill="#ff7b7b" fill-opacity="0.85"/>
+      <text x="860" y="300" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">près de son</text>
+      <text x="860" y="316" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">ancien plus haut</text>
+      <text x="860" y="443" font-family="Geist Mono, monospace" font-size="11" fill="#ff7b7b">−30 %</text>
+
+      <!-- 1:10 -->
+      <rect x="978" y="188" width="24" height="203" fill="#4ade80" fill-opacity="0.85"/>
+      <rect x="978" y="391" width="24" height="58" fill="#ff7b7b" fill-opacity="0.85"/>
+      <text x="1010" y="196" font-family="Geist Mono, monospace" font-size="11" fill="#4ade80">+350 %</text>
+      <text x="1010" y="453" font-family="Geist Mono, monospace" font-size="11" fill="#ff7b7b">−35 %</text>
+
+      <!-- noms -->
+      <g font-family="Geist, sans-serif" font-size="15" font-weight="600" fill="#F4F5F7" text-anchor="middle">
+        <text x="200" y="488">Actuelle</text><text x="350" y="488">Vente en 2 fois</text><text x="500" y="488">Plage de MC</text>
+        <text x="690" y="488">Trencheurs</text><text x="840" y="488">Achat sur repli</text><text x="990" y="488">Risque/gain 1:10</text>
+      </g>
+      <g font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA" text-anchor="middle">
+        <text x="200" y="508">trailing 20 % · 2 h</text>
+        <text x="350" y="508">puis stop à l’achat</text><text x="350" y="524">trailing 20 % · 2 h</text>
+        <text x="500" y="508">trailing 20 % · 2 h</text><text x="500" y="524">MC 100 k – 2 M $</text>
+        <text x="690" y="508">puis stop à l’achat</text><text x="690" y="524">trailing 30 % · 6 h</text>
+        <text x="840" y="508">trailing 20 % · 24 h</text>
+        <text x="990" y="508">sans trailing · 24 h</text><text x="990" y="524">tout ou rien</text>
+      </g>
+
+      <!-- légende -->
+      <line x1="40" y1="548" x2="1060" y2="548" stroke="rgba(255,255,255,0.10)"/>
+      <g font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">
+        <rect x="40" y="566" width="20" height="12" rx="2" fill="#ff7b7b" fill-opacity="0.85"/><text x="68" y="576">Stop loss : perte max</text>
+        <rect x="248" y="566" width="20" height="12" rx="2" fill="#4ade80" fill-opacity="0.85"/><text x="276" y="576">Take profit : vend tout</text>
+        <circle cx="474" cy="572" r="6" fill="#F59E0B"/><text x="488" y="576">Vend la moitié</text>
+        <rect x="628" y="566" width="20" height="12" rx="2" fill="#4ade80" fill-opacity="0.30" stroke="#4ade80" stroke-dasharray="3,3"/><text x="656" y="576">Objectif qui dépend du token</text>
+      </g>
+    </svg>
+  </div>
+  <p class="scroll-hint">Glisse le schéma vers la gauche pour tout voir →</p>
+  <p style="color:var(--muted);margin-top:1rem;max-width:72ch;font-size:0.95rem">Le <strong style="color:var(--ink)">trailing</strong>, c’est un stop qui monte avec le prix : avec un trailing de 20 %, si le token monte à +40 % puis retombe de 20 % sous ce plus haut, le bot vend. Ça protège les gains, mais sur des memecoins très nerveux ça coupe souvent trop tôt.</p>
+
+  <h2>3. Comment chacun choisit ses tokens</h2>
+  <p>Les filtres d’entrée, en clair. Un token doit tout passer, sinon le bot ne l’achète pas.</p>
+  <div class="cards">
+    <div class="card"><div class="k">DexScreener</div><h3>Actuelle</h3><ul>
+      <li>Liquidité d’au moins 20 k $</li><li>Âgé de 30 min à 24 h</li><li>Au moins 20 k $ échangés et 150 transactions en 1 h</li>
+      <li>Plus d’achats que de ventes sur 5 min</li><li>En hausse sur 1 h, mais pas déjà +150 %</li><li>Validé par RugCheck</li></ul></div>
+    <div class="card"><div class="k">DexScreener</div><h3>Vente en 2 fois</h3><p class="same">Mêmes entrées que l’Actuelle. Seule la sortie change : il encaisse la moitié tôt, puis laisse courir le reste sans risque de perte.</p></div>
+    <div class="card"><div class="k">DexScreener</div><h3>Plage de MC</h3><p class="same">Mêmes entrées que l’Actuelle, mais seulement si la market cap est entre 100 k $ et 2 M $ : assez gros pour ne pas être un rug instantané, assez petit pour encore monter.</p></div>
+    <div class="card focus"><div class="k">Migrations pump.fun</div><h3>Trencheurs</h3><ul>
+      <li>Migré sur PumpSwap depuis moins de 3 h</li><li>Market cap de 30 k $ à 3 M $</li><li>Au moins 80 acheteurs différents en 1 h</li>
+      <li>Pas de faux volume (moins de 1 500 $ par acheteur)</li><li>Plus gros holder ≤ 5 %, top 10 ≤ 35 %</li><li>Dev ≤ 5 %, insiders ≤ 20 %</li></ul></div>
+    <div class="card"><div class="k">Migrations pump.fun</div><h3>Achat sur repli</h3><ul>
+      <li>Déjà monté au-dessus de 500 k $</li><li>Retombé de 35 à 60 % sous son plus haut</li><li>Encore actif : 20 k $ et 50 acheteurs en 1 h</li><li>Âgé de 1 h à 48 h</li></ul></div>
+    <div class="card"><div class="k">Migrations pump.fun</div><h3>Risque/gain 1:10</h3><p class="same">Mêmes entrées que les Trencheurs. Il ne touche à rien entre −35 % et +350 % : soit il perd 35 %, soit il gagne gros.</p></div>
+  </div>
+
+  <div class="verdict">
+    <p>Avant la remise à zéro, la vraie différence venait de la source : les tokens « mis en avant » sur DexScreener perdaient peu, les migrations perdaient beaucoup, surtout à cause de faux rugs, corrigés depuis.</p>
+    <small>Compteurs remis à 1 000 $ le 18 décembre. On recompare dans 2-3 jours, et on réglera les stops et objectifs avec les courbes de prix enregistrées.</small>
+  </div>
+  <footer>Argent fictif uniquement. <a href="../">← Retour au tableau de bord</a></footer>
+</div>
+</body>
+</html>
