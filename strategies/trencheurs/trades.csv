@@ -1,0 +1,2 @@
+date,symbol,reason,cost,proceeds,pnl,minutes,url,mint,pair,opened,entry_price,exit_price,entry_mcap,exit_mcap,peak_mcap,entry_liquidity,exit_liquidity,partial_mcap,source,tp_mcap,sl_mcap,trail_mcap,target_mcap,trailing_pct
+2026-12-18 14:48,LIPREADER,trailing stop,10.1,7.98,-2.12,9,https://dexscreener.com/solana/DwnYfTZyGfyVrpEEdE6FBvMfypQypcUM8oLEXihXqVG7,Dx29CyJ3g5DgJRarMQM5Xcnm7hPEEMiQgQ3eMahXpump,DwnYfTZyGfyVrpEEdE6FBvMfypQypcUM8oLEXihXqVG7,2026-12-18 14:38,5.57e-05,4.694573242e-05,52796,44498,64106,14252,15106,,live,533979,40048,44874,0,0.3
