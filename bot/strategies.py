@@ -79,6 +79,8 @@ for _s in STRATEGIES:
 STRATEGIES += [
     {**_s, "id": _s["id"] + "-fixe", "name": _s["name"] + " · stop fixe", "short": _s["short"] + " fixe",
      "GROUP": "fixe", "TRAILING_PCT": 1.0, "BREAKEVEN_STOP": False,
+     # copie les achats du jumeau (même token, même moment, même prix) au lieu de chercher seul
+     "TWIN": _s["id"], "RESET": "2026-12-18-miroir",
      "desc": "Mêmes achats et objectifs que « " + _s["name"] + " », mais sans trailing : "
              "stop loss fixe dès l’achat, qui ne bouge jamais."}
     for _s in list(STRATEGIES)

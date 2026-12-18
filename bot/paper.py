@@ -3,6 +3,7 @@ Un portefeuille par stratégie, chacun dans data/strategies/<id>/."""
 import csv
 import json
 import os
+import shutil
 import time
 from . import config as C
 from .strategies import param
@@ -54,6 +55,15 @@ class Paper:
         if os.path.exists(self.state_path):
             with open(self.state_path) as f:
                 st = json.load(f)
+        reset_id = self.strat.get("RESET")
+        if reset_id and st.get("reset") != reset_id:  # remise à zéro de cette stratégie seule
+            archive = os.path.join(C.DATA_DIR, "archive", reset_id, self.strat["id"])
+            if os.path.exists(self.dir) and os.listdir(self.dir):
+                os.makedirs(os.path.dirname(archive), exist_ok=True)
+                shutil.move(self.dir, archive)
+                os.makedirs(self.dir, exist_ok=True)
+            st = {}
+        self.reset_id = reset_id
         self.balance = st.get("balance", C.START_BALANCE_USD)
         self.positions = st.get("positions", {})
         self.seen = set(st.get("seen", []))  # tokens déjà tradés : on n'y revient pas
@@ -72,7 +82,7 @@ class Paper:
             json.dump({"balance": self.balance, "positions": self.positions,
                        "seen": sorted(self.seen), "seen_names": sorted(self.seen_names), "fees_paid": self.fees_paid,
                        "slippage_paid": self.slippage_paid, "history": self.history,
-                       "started_at": self.started_at, "rejects": self.rejects}, f)
+                       "started_at": self.started_at, "rejects": self.rejects, "reset": self.reset_id}, f)
 
     def buy(self, addr, s):
         size = C.POSITION_USD

@@ -136,7 +136,7 @@ def tick(books, start, verbose=False):
 
     # 2. Chercher de nouvelles entrées : chaque stratégie lit sa source, puis décide pour elle
     sources = {}
-    dex_books = [b for b in books if b.p("SOURCE", "dexscreener") == "dexscreener"]
+    dex_books = [b for b in books if b.p("SOURCE", "dexscreener") == "dexscreener" and not b.strat.get("TWIN")]
     if dex_books:
         candidates = [a for a in latest_token_addresses(C.CHAIN) if any(a not in b.seen for b in dex_books)]
         sources["dexscreener"] = [snapshot(p) for p in best_pairs(C.CHAIN, candidates).values()]
@@ -147,7 +147,10 @@ def tick(books, start, verbose=False):
     for s in sources.get("migrations", []):
         n = s["symbol"].strip().lower()
         names[n] = names.get(n, 0) + 1
+    bought = {}  # achats du tick par stratégie, recopiés par les jumeaux « stop fixe »
     for b in books:
+        if b.strat.get("TWIN"):
+            continue
         for s in sources.get(b.p("SOURCE", "dexscreener"), []):
             addr = s["mint"]
             if addr in b.seen or len(b.positions) >= C.MAX_OPEN_POSITIONS:
@@ -168,12 +171,18 @@ def tick(books, start, verbose=False):
                         rug[addr] = rugcheck.check(addr)
                     refus = rug[addr]
             if refus is None:
-                b.buy(addr, s)
+                if b.buy(addr, s):
+                    bought.setdefault(b.strat["id"], []).append((addr, s))
             else:
                 key = refus.split(" (")[0] if not refus.startswith("volume fabriqué") else refus
                 b.rejects[key] = b.rejects.get(key, 0) + 1
                 if verbose:
                     print(f"  [{b.strat['id']}] ignoré {s['symbol']:<12} {refus}")
+
+    for b in books:
+        for addr, s in bought.get(b.strat.get("TWIN"), []):
+            if addr not in b.seen and len(b.positions) < C.MAX_OPEN_POSITIONS:
+                b.buy(addr, s)
 
     for b in books:
         b.record()

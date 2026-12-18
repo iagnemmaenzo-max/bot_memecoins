@@ -194,7 +194,7 @@ class VideoStrategiesTest(unittest.TestCase):
         self.assertEqual(exit_reason(pos, {"price": 4.6, "liquidity": 90_000}, st), "take profit")
 
 
-class FixedStopTest(unittest.TestCase):
+class FixedStopTest(Base):
     def test_fixed_group_mirrors_each_strategy(self):
         ids = [s["id"] for s in STRATEGIES]
         for s in [s for s in STRATEGIES if s["GROUP"] == "trailing"]:
@@ -210,3 +210,15 @@ class FixedStopTest(unittest.TestCase):
         pos["partial_done"] = True
         self.assertIsNone(exit_reason(pos, {"price": 0.9, "liquidity": 90_000}, st))
         self.assertEqual(exit_reason(pos, {"price": 0.74, "liquidity": 90_000}, st), "stop loss")
+
+    def test_fixed_bot_reset_once(self):
+        st = STRAT["actuelle-fixe"]
+        os.makedirs(paper.strategy_dir(st["id"]), exist_ok=True)
+        with open(os.path.join(paper.strategy_dir(st["id"]), "state.json"), "w") as f:
+            json.dump({"balance": 900, "positions": {"X": {}}}, f)   # ancien état, avant le miroir
+        pf = paper.Paper(st)
+        self.assertEqual(pf.balance, 1000)
+        self.assertEqual(pf.positions, {})
+        pf.balance = 950
+        pf.save()
+        self.assertEqual(paper.Paper(st).balance, 950)  # une seule fois
