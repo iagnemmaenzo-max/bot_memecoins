@@ -243,8 +243,8 @@ class Paper:
         self.history = self.history[-C.HISTORY_POINTS:]
 
     def min_liquidity(self):
-        from .strategies import TRENCH, DIP, CONF
-        return {"trencheurs": TRENCH, "repli": DIP, "confirme": CONF}.get(self.p("ENTRY", ""), {}).get("MIN_LIQUIDITY_USD", C.MIN_LIQUIDITY_USD)
+        from .strategies import TRENCH, DIP, CONF, SMART
+        return {"trencheurs": TRENCH, "repli": DIP, "confirme": CONF, "malins": SMART}.get(self.p("ENTRY", ""), {}).get("MIN_LIQUIDITY_USD", C.MIN_LIQUIDITY_USD)
 
     def status(self, compare_start):
         """Résumé lu par le tableau de bord (docs/index.html)."""
@@ -311,7 +311,12 @@ CHECKS = {"fast": 0, "priced": 0, "asked": 0, "since": int(time.time())}  # vér
 
 def write_status(books, compare_start):
     """data/status.json : les stratégies, classées par le tableau de bord."""
+    from . import wallets
     out = {"updated_at": int(time.time()), "chain": C.CHAIN, "compare_start": int(compare_start),
            "checks": CHECKS, "strategies": [b.status(compare_start) for b in books]}
+    try:
+        out["wallets"] = wallets.summary()
+    except Exception as e:  # le résumé des wallets ne doit jamais bloquer le tableau de bord
+        print(f"[wallets] {e!r}")
     with open(os.path.join(C.DATA_DIR, "status.json"), "w") as f:
         json.dump(out, f)

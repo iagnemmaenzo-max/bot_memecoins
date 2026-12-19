@@ -497,7 +497,9 @@ function renderStrat() {
   const r = d.rules || {};
   $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', r.entry === 'repli' ? 'près de l’ancien plus haut' : r.tp >= 9 ? '×10' : pct(r.tp)], ['Stop loss', r.entry === 'confirme' ? 'sous le creux (−12 à −35 %)' : '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', r.trailing >= 1 ? 'aucun' : nf(r.trailing * 100, 0) + ' %'],
     ['Durée max', dur(r.max_hold)], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', r.entry ? 'RugCheck + holders' : 'RugCheck'],
-    ['Tokens suivis', r.source === 'migrations' ? 'Migrations pump.fun' : r.source === 'etablis' ? 'Coins établis (GeckoTerminal)' : 'Mis en avant DexScreener'],
+    ['Tokens suivis', r.source === 'migrations' ? 'Migrations pump.fun' : r.source === 'etablis' ? 'Coins établis (GeckoTerminal)' : r.source === 'wallets' ? 'Achats des wallets malins' : 'Mis en avant DexScreener'],
+    ...(r.source === 'wallets' ? [['Wallets malins', ALL.wallets ? `${nf(ALL.wallets.smart, 0)} repérés sur ${nf(ALL.wallets.tracked, 0)} suivis` : '–'],
+      ['Suivi en direct', ALL.wallets && ALL.wallets.helius ? `Helius actif (${nf(ALL.wallets.helius_calls_today, 0)} appels aujourd’hui)` : 'en attente de la clé Helius']] : []),
     ...((r.ladder || []).length ? [['Vente par paliers', r.ladder.map(([g, f]) => `${nf(f * 100, 0)} % à ${pct(g)}`).join(', ') + ', le reste au take profit'], ['Ensuite', r.breakeven === false ? 'stop inchangé' : 'stop au prix d’achat']] : []),
     ...(r.volume_exit ? [['Sortie volume', `si le volume 1 h tombe sous ${nf(r.volume_exit * 100, 0)} % de celui de l’achat`]] : []),
     ['Météo', 'pas d’achat si le SOL perd 3 % en 1 h ou 6 % en 24 h'], ['Pause', 'après 2 pertes d’affilée, jusqu’au lendemain'],

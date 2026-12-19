@@ -47,6 +47,8 @@ Trois autres stratégies viennent des vidéos YouTube de décembre 2026 (analyse
 - **Risque/gain 1:10** (arrêté le 19 déc. 2026) : entrées des trencheurs, stop −35 %, objectif +350 %, rien entre les deux.
 - **Repli confirmé** (ajouté le 19 déc. 2026, après l'analyse de 24 vidéos) : coins établis (1 M $ à 300 M $, 6 h à 30 jours, source GeckoTerminal tous DEX) retombés de 40 à 80 % sous le plus haut des 7 jours. Achat seulement après au moins 4 bougies rouges de 15 min puis 2 vertes (ou 1 verte au moins moitié aussi grande que la dernière rouge). Stop 5 % sous le creux (entre −12 et −35 %), vente en paliers (30 % à +50 %, 40 % à +100 %, le reste à +150 %), sortie si le volume 1 h tombe sous 30 % de celui de l'achat, 48 h max.
 
+- **Wallets malins** (ajouté le 19 déc. 2026) : le bot repère lui-même les gros acheteurs (≥ 300 $) des pools les plus actifs (GeckoTerminal), note chaque achat 6 h plus tard (DexScreener), et garde les wallets avec au moins 4 coins notés, la moitié à +30 % ou mieux et un gain médian ≥ +20 % (`bot/wallets.py`). Il achète quand 2 wallets malins prennent le même coin en moins d'1 h. Les wallets sont suivis en direct avec Helius (`bot/helius.py`, secret GitHub `HELIUS_API_KEY`, 20 000 appels par jour maximum). Stop −25 %, vente en paliers, 24 h max.
+
 Règles communes depuis le 19 déc. 2026 : pas de nouvel achat si le SOL perd plus de 3 % en 1 h ou 6 % en 24 h (`WEATHER` dans `bot/strategies.py`), et pause jusqu'au lendemain 00:00 UTC après 2 pertes d'affilée (`LOSS_STREAK_PAUSE`).
 
 Chaque portefeuille a son dossier `data/strategies/<id>/`. Le comparatif du tableau de bord ne compte que les trades ouverts depuis le lancement en parallèle. Bilan en ligne de commande : `python -m bot.stats`.

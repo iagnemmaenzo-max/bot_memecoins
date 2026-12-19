@@ -329,3 +329,62 @@ class ConfirmedDipTest(Base):
         self.assertTrue(STRAT["trencheurs-fixe"].get("OFF"))
         pf = paper.Paper(STRAT["trencheurs"])
         self.assertTrue(pf.status(0)["off"])
+
+
+class SmartWalletsTest(Base):
+    def setUp(self):
+        super().setUp()
+        from bot import wallets
+        wallets._db = None
+        self.w = wallets
+
+    def test_score(self):
+        now = time.time()
+        good = [["m%d" % i, 1.0, now - 9 * 3600, r] for i, r in enumerate([0.5, 0.4, 0.35, -0.2, 1.2])]
+        self.assertTrue(self.w.score(good)[0])
+        bad = [["m%d" % i, 1.0, now - 9 * 3600, r] for i, r in enumerate([0.5, -0.4, -0.5, -0.2, 0.1])]
+        self.assertFalse(self.w.score(bad)[0])
+        self.assertFalse(self.w.score(good[:3])[0])  # pas assez de coins notés
+        same = [["m0", 1.0, now, 0.9]] * 5           # 5 fois le même coin = une seule note
+        self.assertEqual(self.w.score(same)[2], 1)
+        self.assertFalse(self.w.score(good * 9)[0])  # trop d'achats : un bot
+
+    def test_signal_needs_two_smart_wallets(self):
+        now = time.time()
+        hist = [["old%d" % i, 1.0, now - 9 * 3600, 0.6] for i in range(5)]
+        d = self.w.db()
+        d["wallets"] = {"A": list(hist), "B": list(hist), "C": [["x", 1, now - 9 * 3600, -0.9]] * 1}
+        self.w.record("A", "NEW", 0.5, now - 600)
+        self.assertEqual(self.w.signals(), {})
+        self.w.record("C", "NEW", 0.5, now - 300)    # C n'est pas malin
+        self.assertEqual(self.w.signals(), {})
+        self.w.record("B", "NEW", 0.5, now - 120)
+        self.assertEqual(self.w.signals(), {"NEW": 2})
+
+    def test_save_and_prune(self):
+        now = time.time()
+        d = self.w.db()
+        d["wallets"] = {"once": [["a", 1, now - 30 * 3600, None]], "keep": [["a", 1, now - 3600, None]]}
+        self.w.save()
+        self.w._db = None
+        self.assertEqual(set(self.w.db()["wallets"]), {"keep"})
+
+    def test_parse_buy(self):
+        from bot import helius
+        w = "Wal1"
+        tx = {"meta": {"err": None, "fee": 5000, "preBalances": [2_000_000_000, 0], "postBalances": [1_500_000_000, 0],
+                       "preTokenBalances": [], "postTokenBalances": [
+                           {"owner": w, "mint": "MEME", "uiTokenAmount": {"uiAmount": 1000}}]},
+              "transaction": {"message": {"accountKeys": [{"pubkey": w}, {"pubkey": "pool"}]}}}
+        self.assertEqual(helius.buys_in_tx(tx, w), [("MEME", 1000)])
+        sell = {**tx, "meta": {**tx["meta"], "preBalances": [1_500_000_000, 0], "postBalances": [2_000_000_000, 0],
+                               "preTokenBalances": tx["meta"]["postTokenBalances"], "postTokenBalances": []}}
+        self.assertEqual(helius.buys_in_tx(sell, w), [])
+
+    def test_smart_entry_filter(self):
+        from bot.strategy import smart_reason
+        s = {"price": 1, "smart_wallets": 2, "age_min": 60, "mcap": 400_000, "liquidity": 50_000,
+             "change_m5": 0, "change_h1": 20}
+        self.assertIsNone(smart_reason(s))
+        self.assertEqual(smart_reason({**s, "smart_wallets": 1}), "moins de 2 wallets malins")
+        self.assertEqual(smart_reason({**s, "change_h1": 300}), "déjà trop monté")

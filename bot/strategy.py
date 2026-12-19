@@ -1,7 +1,7 @@
 """Règles d'entrée et de sortie. C'est le seul fichier à modifier pour tester une idée."""
 import time
 from . import config as C
-from .strategies import param, TRENCH, DIP, CONF
+from .strategies import param, TRENCH, DIP, CONF, SMART
 
 
 def snapshot(pair):
@@ -40,6 +40,8 @@ def entry_reason(s, strat=None):
         return dip_reason(s)
     if kind == "confirme":
         return confirm_reason(s)
+    if kind == "malins":
+        return smart_reason(s)
     if s["price"] <= 0:
         return "pas de prix"
     if s["liquidity"] < C.MIN_LIQUIDITY_USD:
@@ -135,6 +137,26 @@ def confirm_reason(s):
         return "plus assez d'activité"
     if _fake_volume(s, d["MAX_VOLUME_PER_BUYER"]):
         return "volume fabriqué (peu d'acheteurs)"
+    return None
+
+
+def smart_reason(s):
+    """Filtre de marché des « wallets malins » (le signal lui-même vient de bot/wallets.py)."""
+    d = SMART
+    if s["price"] <= 0:
+        return "pas de prix"
+    if s.get("smart_wallets", 0) < 2:
+        return "moins de 2 wallets malins"
+    if s["age_min"] < d["MIN_AGE_MIN"]:
+        return "trop récent"
+    if not (d["MIN_MCAP_USD"] <= s["mcap"] <= d["MAX_MCAP_USD"]):
+        return "market cap hors plage"
+    if s["liquidity"] < d["MIN_LIQUIDITY_USD"]:
+        return "liquidité trop faible"
+    if s["change_m5"] < d["MIN_CHANGE_M5_PCT"]:
+        return "en chute sur 5 min"
+    if s["change_h1"] > d["MAX_CHANGE_H1_PCT"]:
+        return "déjà trop monté"
     return None
 
 

@@ -40,6 +40,10 @@ jobs:
           fi
 
       - name: Trader (fictif) pendant 55 min
+        env:
+          # Clé gratuite Helius (Settings > Secrets and variables > Actions). Sans elle, le bot
+          # « Wallets malins » repère quand même les wallets, mais sans les suivre en direct.
+          HELIUS_API_KEY: ${{ secrets.HELIUS_API_KEY }}
         run: |
           for i in $(seq 1 11); do
             python -m bot.main --minutes 5 || true

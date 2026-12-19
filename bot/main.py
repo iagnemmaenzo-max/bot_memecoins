@@ -9,6 +9,7 @@ from . import config as C
 from . import rugcheck
 from . import jupiter
 from . import gecko
+from . import wallets
 from .strategies import DIP, CONF, WEATHER
 from .dexscreener import latest_token_addresses, best_pairs
 from .paper import Paper, write_status, strategy_dir, CHECKS
@@ -142,6 +143,22 @@ def with_confirmation(s):
     return {**s, "stop_price": stop_under_low(s["price"], low * ratio)}, None
 
 
+def smart_wallet_source():
+    """Repérage et note des wallets (toujours, même par mauvaise météo : ils apprennent),
+    puis les coins achetés par au moins 2 wallets malins."""
+    try:
+        wallets.scan(gecko.established_pools() + gecko.migrated_pools())
+        wallets.evaluate()
+        wallets.watch()
+        sig = wallets.signals()
+    except Exception as e:
+        print(f"[wallets] {e!r}")
+        return []
+    if not sig:
+        return []
+    return [{**snapshot(p), "smart_wallets": sig.get(m, 0)} for m, p in best_pairs(C.CHAIN, list(sig)).items()]
+
+
 _weather = [0.0, None]
 
 
@@ -202,6 +219,8 @@ def tick(books, start, verbose=False):
     if any(b.p("SOURCE") == "etablis" for b in active):
         est = [{**s, "gecko_pair": s["pair"], "gecko_price": s["price"]} for s in gecko.established_pools()]
         sources["etablis"] = align_with_dexscreener(est)
+    if any(b.p("SOURCE") == "wallets" for b in books if not b.strat.get("OFF")):
+        sources["wallets"] = smart_wallet_source()
     rug, hold = {}, {}  # RugCheck une seule fois par token
     names = {}  # un même nom plusieurs fois dans les migrations du moment = série de clones
     for s in sources.get("migrations", []):
@@ -285,6 +304,7 @@ def main():
         if args.once or (end and time.time() + C.FAST_SECONDS > end):
             break
         time.sleep(C.FAST_SECONDS)
+    wallets.save()
 
 
 if __name__ == "__main__":

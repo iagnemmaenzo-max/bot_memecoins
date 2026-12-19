@@ -176,3 +176,25 @@ def candles(pair, minutes=15, limit=48, fetch=True):
     cs = [c for c in cs if c[0] + minutes * 60 <= time.time()]
     _candles[key] = (time.time(), cs)
     return cs
+
+
+def trades(pair, min_usd=300):
+    """Derniers trades d'un pool (300 max, sur 24 h) au-dessus de `min_usd`. [] si indisponible."""
+    try:
+        d = _get(f"/pools/{pair}/trades?trade_volume_in_usd_greater_than={min_usd}")
+    except requests.RequestException:
+        return []
+    out = []
+    for t in d.get("data") or []:
+        a = t.get("attributes") or {}
+        if a.get("is_anomalous"):
+            continue
+        try:
+            ts = calendar.timegm(time.strptime(a["block_timestamp"], "%Y-%m-%dT%H:%M:%SZ"))
+            out.append({"kind": a["kind"], "wallet": a["tx_from_address"], "ts": ts,
+                        "mint": a["to_token_address"] if a["kind"] == "buy" else a["from_token_address"],
+                        "price": _f(a["price_to_in_usd"] if a["kind"] == "buy" else a["price_from_in_usd"]),
+                        "usd": _f(a.get("volume_in_usd"))})
+        except (KeyError, ValueError, TypeError):
+            continue
+    return out

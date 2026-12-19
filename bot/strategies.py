@@ -59,6 +59,21 @@ STRATEGIES = [
         "VOLUME_EXIT": 0.30,       # volume 1 h tombé sous 30 % de celui de l'achat (après 1 h)
         "MAX_HOLD_MIN": 48 * 60,
     },
+    {
+        "id": "malins",
+        "name": "Wallets malins",
+        "short": "Malins",
+        "desc": "Achète quand au moins 2 wallets « malins » achètent le même coin en moins d’1 h. Les wallets "
+                "sont repérés par le bot lui-même (leurs achats sont notés 6 h après), et suivis en direct avec "
+                "Helius. Stop −25 %, vente en 3 paliers (30 % à +50 %, 40 % à +100 %, le reste à +150 %), 24 h max.",
+        "SOURCE": "wallets",
+        "ENTRY": "malins",
+        "STOP_LOSS_PCT": 0.25,
+        "LADDER": [[0.50, 0.30], [1.00, 0.40]],
+        "TAKE_PROFIT_PCT": 1.50,
+        "TRAILING_PCT": 0.25,
+        "MAX_HOLD_MIN": 24 * 60,
+    },
     # --- Arrêtés le 19 déc. 2026 : source « migrations », −93 % en un jour. Gardés pour l'historique.
     {
         "id": "trencheurs",
@@ -153,6 +168,15 @@ CONF = {
     "STOP_UNDER_LOW": 0.05,    # stop 5 % sous le creux...
     "MIN_STOP": 0.12,          # ...mais entre −12 %
     "MAX_STOP": 0.35,          # et −35 % du prix d'achat
+}
+# Réglages des entrées « wallets malins »
+SMART = {
+    "MIN_AGE_MIN": 15,
+    "MIN_MCAP_USD": 50_000,
+    "MAX_MCAP_USD": 100_000_000,
+    "MIN_LIQUIDITY_USD": 20_000,
+    "MIN_CHANGE_M5_PCT": -15,  # pas un coin en pleine chute
+    "MAX_CHANGE_H1_PCT": 200,  # déjà ×3 dans l'heure : les malins ont déjà gagné, pas nous
 }
 # Météo du marché, pour tous les bots : pas de nouvel achat quand le SOL chute
 WEATHER = {"MAX_DROP_H1": -3.0, "MAX_DROP_H24": -6.0, "CACHE_S": 60}
