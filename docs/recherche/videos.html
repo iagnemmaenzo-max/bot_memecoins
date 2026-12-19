@@ -3,293 +3,570 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ce qu’on reprend des 5 vidéos</title>
+<title>Ce qu’on reprend des 24 vidéos</title>
 <meta name="theme-color" content="#0d1017">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --paper: #0d1017; --paper-2: #161a23; --ink: #F4F5F7; --muted: #A5ACBA; --soft: #8a92a3;
+    --paper: #0d1017; --paper-2: #161a23; --paper-3: #1d2230; --ink: #F4F5F7; --muted: #A5ACBA; --soft: #8a92a3;
     --rule: rgba(255,255,255,0.10); --accent: #F59E0B; --up: #4ade80; --down: #ff7b7b;
     --sans: 'Geist', system-ui, sans-serif; --serif: 'Instrument Serif', serif; --mono: 'Geist Mono', ui-monospace, monospace;
   }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
   body { font-family: var(--sans); background: var(--paper); color: var(--ink); padding: 3rem 1.25rem 4rem; line-height: 1.55; }
   .frame { max-width: 1140px; margin: 0 auto; }
   a { color: var(--accent); }
   .eyebrow { font-family: var(--mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
   h1 { font-family: var(--serif); font-size: clamp(2rem, 4vw + 0.75rem, 3rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
-  .lede { color: var(--muted); max-width: 64ch; margin: 0.75rem 0 1.5rem; font-size: 1.05rem; }
-  .note { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1.1rem; color: #D3D7DF; font-size: 0.92rem; max-width: 80ch; }
+  .lede { color: var(--muted); max-width: 66ch; margin: 0.75rem 0 1.5rem; font-size: 1.05rem; }
+  .note { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1.1rem; color: #D3D7DF; font-size: 0.92rem; max-width: 82ch; }
+  .note + .note { margin-top: 0.6rem; }
   .note strong { color: var(--ink); }
   h2 { font-family: var(--serif); font-size: 1.75rem; font-weight: 400; margin: 3rem 0 0.25rem; }
-  h2 + p { color: var(--muted); margin-bottom: 1.25rem; max-width: 66ch; }
+  h2 + p { color: var(--muted); margin-bottom: 1.25rem; max-width: 68ch; }
   .diagram-container { width: 100%; overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; }
   svg { display: block; }
   .scroll-hint { display: none; font-family: var(--mono); font-size: 0.75rem; color: var(--soft); margin-top: 0.5rem; }
   @media (max-width: 1100px) { .scroll-hint { display: block; } }
-  .vid { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 1.2rem; margin-bottom: 1.25rem; }
+  .toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+  .toc a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-2); color: var(--ink); text-decoration: none; font-size: 0.9rem; }
+  .toc a:hover { border-color: var(--accent); }
+  .toc span { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); }
+  .fam { margin-top: 2.25rem; }
+  .fam h3 { font-family: var(--serif); font-size: 1.5rem; font-weight: 400; border-bottom: 1px solid var(--rule); padding-bottom: 0.3rem; }
+  .fam .intro { color: var(--muted); margin: 0.5rem 0 1rem; max-width: 70ch; font-size: 0.95rem; }
+  .vid { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 1.2rem; margin-bottom: 1rem; scroll-margin-top: 1rem; }
   .vid .k { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
-  .vid h3 { font-size: 1.1rem; font-weight: 600; margin: 0.2rem 0 0.15rem; }
-  .vid h3 a { color: var(--ink); text-decoration: none; }
-  .vid h3 a:hover { text-decoration: underline; }
-  .meta { font-family: var(--mono); font-size: 0.78rem; color: var(--soft); }
-  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 1rem 0; }
-  figure img { width: 100%; height: auto; display: block; border-radius: 4px; border: 1px solid var(--rule); background: #000; }
-  figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 0.35rem; line-height: 1.35; }
-  .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; font-size: 0.93rem; color: #D3D7DF; }
-  .cols ul { list-style: none; display: grid; gap: 0.35rem; }
-  .cols li::before { content: "– "; color: var(--soft); }
-  .lab { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); margin: 0.6rem 0 0.2rem; }
-  .cols > div > .lab:first-child { margin-top: 0; }
-  .lab.up { color: var(--up); } .lab.down { color: var(--down); } .lab.warn { color: var(--accent); }
-  .sell { color: var(--muted); }
+  .vid h4 { font-size: 1.08rem; font-weight: 600; margin: 0.2rem 0 0.15rem; line-height: 1.35; }
+  .vid h4 a { color: var(--ink); text-decoration: none; }
+  .vid h4 a:hover { text-decoration: underline; }
+  .meta { font-family: var(--mono); font-size: 0.76rem; color: var(--soft); }
+  .shots { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 10px; margin: 1rem 0 0.9rem; align-items: start; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 4px; border: 1px solid var(--rule); background: #000; aspect-ratio: 16 / 9; object-fit: cover; }
+  figcaption { font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; line-height: 1.35; }
+  .ts { font-family: var(--mono); font-size: 0.72rem; color: var(--accent); white-space: nowrap; }
+  .sum { color: #D3D7DF; font-size: 0.95rem; max-width: 90ch; }
+  .kd { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 0.8rem; font-size: 0.92rem; color: #D3D7DF; }
+  .lab { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); margin-bottom: 0.2rem; }
+  .lab.up { color: var(--up); } .lab.down { color: var(--down); }
+  details { margin-top: 0.9rem; border-top: 1px solid var(--rule); }
+  summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: 0.88rem; color: var(--accent); list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; font-family: var(--mono); width: 1.3rem; }
+  details[open] summary::before { content: "−"; }
+  summary:focus-visible, .toc a:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem 1.5rem; padding: 0.4rem 0 0.4rem; font-size: 0.88rem; color: #D3D7DF; }
+  .rules ul { list-style: none; display: grid; gap: 0.3rem; }
+  .rules li { padding-left: 0.9rem; position: relative; }
+  .rules li::before { content: "–"; position: absolute; left: 0; color: var(--soft); }
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
   .stat { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.1rem; font-size: 0.92rem; color: #D3D7DF; }
   .stat .n { font-family: var(--serif); font-size: 2rem; line-height: 1; color: var(--ink); margin-bottom: 0.4rem; }
   .stat a { display: inline-block; margin-top: 0.5rem; font-family: var(--mono); font-size: 0.75rem; }
+  .sub { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--soft); margin: 1.5rem 0 0.6rem; }
   .verdict { margin-top: 2.5rem; padding: 1.25rem 1.4rem; border-left: 2px solid var(--accent); background: var(--paper-2); border-radius: 0 6px 6px 0; }
   .verdict p { font-family: var(--serif); font-style: italic; font-size: 1.3rem; line-height: 1.35; }
   .verdict small { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.92rem; }
-  .plan { list-style: none; display: grid; gap: 0.6rem; counter-reset: p; max-width: 80ch; }
+  .plan { list-style: none; display: grid; gap: 0.6rem; counter-reset: p; max-width: 84ch; }
   .plan li { counter-increment: p; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 0.8rem 1rem 0.8rem 3rem; position: relative; color: #D3D7DF; font-size: 0.95rem; }
   .plan li::before { content: counter(p); position: absolute; left: 1rem; top: 0.75rem; font-family: var(--mono); color: var(--accent); font-weight: 600; }
   .plan strong { color: var(--ink); }
   footer { margin-top: 2rem; color: var(--soft); font-size: 0.85rem; }
-  @media (max-width: 760px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } figcaption { font-size: 0.75rem; } .cols { grid-template-columns: 1fr; } body { padding-top: 2rem; } }
+  @media (max-width: 860px) { .shots { grid-template-columns: repeat(3, minmax(0, 1fr)); } .shots .thumb { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .kd { grid-template-columns: 1fr; gap: 0.6rem; } body { padding-top: 2rem; } .vid { padding: 1rem; }
+    .shots { gap: 6px; } figcaption { font-size: 0.72rem; } .rules { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="frame">
-  <p class="eyebrow">Recherche · 5 vidéos + chiffres trouvés en ligne</p>
+  <p class="eyebrow">Recherche · 24 vidéos regardées en entier</p>
   <h1>Ce qu’on peut reprendre des traders YouTube</h1>
-  <p class="lede">J’ai décortiqué les 5 vidéos image par image, puis cherché des tests chiffrés pour voir ce qui tient vraiment. Le schéma range chaque technique en trois cases : ce que le bot peut faire tout de suite, ce qui demande du travail, et ce qu’il ne faut pas faire.</p>
-  <p class="note"><strong>Comment j’ai fait.</strong> yt-dlp est un programme en ligne de commande, pas un skill : c’est pour ça que tu ne le vois pas dans la liste. YouTube a bloqué la vidéo et les sous-titres (il demande d’être connecté). J’ai donc récupéré les vignettes officielles de YouTube (une image toutes les 5 à 10 secondes), les chapitres et les descriptions. Les textes affichés à l’écran sont lisibles. Ce qui est seulement dit à l’oral, je ne l’ai pas, et je ne l’invente pas.</p>
+  <p class="lede">Les 5 vidéos que tu m’as données, plus 19 que j’ai trouvées : guides, stratégies de replis, copy-trading, et des traders qui racontent leurs pertes. Le schéma range chaque technique en trois cases : ce que le bot peut faire tout de suite, ce qui demande du travail, et ce qu’il ne faut pas faire.</p>
+  <p class="note"><strong>Comment c’est fait.</strong> Le skill <em>watch</em> envoie chaque vidéo à Gemini, l’IA vidéo de Google, qui la regarde avec l’image ET le son. YouTube bloque le téléchargement direct depuis le serveur (« confirme que tu n’es pas un robot »), même avec yt-dlp : Gemini, lui, lit la vidéo chez YouTube. Chaque vidéo a été découpée en tranches de 6 à 12 minutes (69 tranches en tout) pour ne rien rater, puis les rapports ont été fusionnés en une fiche.</p>
+  <p class="note"><strong>Les limites.</strong> Le quota gratuit de Gemini est de 20 vidéos par jour et par modèle : plusieurs modèles Flash ont été utilisés, dont des versions « lite » plus petites. Chaque chiffre a son timecode : en cas de doute, va voir la vidéo à ce moment-là. Les photos viennent des vignettes YouTube, prises au moment que Gemini jugeait le plus parlant, donc parfois à quelques secondes près.</p>
 
   <h2>1. Le schéma</h2>
-  <p>14 techniques, tirées des vidéos et des tests trouvés en ligne. Les flèches montrent d’où vient chaque changement que je propose.</p>
+  <p>16 techniques, tirées des 24 vidéos et des tests trouvés en ligne. Les flèches montrent d’où vient chaque changement que je propose.</p>
   <div class="diagram-container">
-<svg viewBox="0 0 1100 680" style="min-width:1100px;width:100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vid-title vid-desc">
-<title id="vid-title">Ce qu’on peut reprendre des 5 vidéos</title>
-<desc id="vid-desc">Quatorze techniques vues dans les vidéos et la recherche, rangées en trois colonnes : faisable maintenant par le bot, possible avec du travail, impossible ou prouvé perdant. En bas, les quatre changements proposés.</desc>
-<defs><marker id="v-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A5ACBA"/></marker><marker id="v-arrow-acc" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F59E0B"/></marker><pattern id="v-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.06)"/></pattern></defs>
-<rect width="1100" height="680" fill="#0d1017"/><rect width="1100" height="680" fill="url(#v-dots)"/>
-<path d="M195,460 V480 H250 V526" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
-<path d="M250,480 H420 V526" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
-<path d="M420,480 H680 V526" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
-<path d="M550,386 V494 H940 V526" fill="none" stroke="#A5ACBA" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#v-arrow)"/>
-<text x="40" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#4ade80">PEUT LE FAIRE MAINTENANT</text>
+<svg viewBox="0 0 1100 770" style="min-width:1100px;width:100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vid-title vid-desc">
+<title id="vid-title">Ce qu’on peut reprendre des 24 vidéos</title>
+<desc id="vid-desc">Seize techniques vues dans les 24 vidéos et les tests en ligne, rangées en trois colonnes : faisable maintenant par le bot, possible avec du travail, impossible ou prouvé perdant. En bas, les quatre changements proposés, reliés à la colonne d’où ils viennent.</desc>
+<defs><marker id="v-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A5ACBA"/></marker><marker id="v-arrow-acc" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F59E0B"/></marker><marker id="v-arrow-red" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#ff7b7b"/></marker><pattern id="v-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.06)"/></pattern></defs>
+<rect width="1100" height="770" fill="#0d1017"/><rect width="1100" height="770" fill="url(#v-dots)"/>
+<path d="M195,534 V570 H160 V608" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
+<path d="M195,570 H420 V608" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
+<path d="M550,460 V572 H680 V608" fill="none" stroke="#A5ACBA" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#v-arrow)"/>
+<path d="M905,460 V572 H940 V608" fill="none" stroke="#ff7b7b" stroke-width="1.4" marker-end="url(#v-arrow-red)"/>
+<text x="40" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#4ade80">LE BOT PEUT LE FAIRE MAINTENANT</text>
 <line x1="40" y1="76" x2="350" y2="76" stroke="#4ade80" stroke-opacity="0.5"/>
 <rect x="40" y="100" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="40" y="108" width="3" height="44" rx="1.5" fill="#4ade80"/>
-<text x="56" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Acheter le repli d’un coin établi</text>
-<text x="56" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">≥ 1 M$, déjà installé · gravy</text>
+<text x="56" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Repli de 40 à 80 % sur coin établi</text>
+<text x="56" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">≥ 1 M$ · CHOP, gravy, sleeptrades</text>
 <rect x="40" y="174" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="40" y="182" width="3" height="44" rx="1.5" fill="#4ade80"/>
-<text x="56" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Météo du marché avant d’acheter</text>
-<text x="56" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">SOL qui chute = pas d’achat · Kilo</text>
+<text x="56" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Attendre les bougies vertes</text>
+<text x="56" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">4-6 rouges, puis 2 vertes · CHOP</text>
 <rect x="40" y="248" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="40" y="256" width="3" height="44" rx="1.5" fill="#4ade80"/>
-<text x="56" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Fuir les tokens trop concentrés</text>
-<text x="56" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">top 10 ≥ 80 % = piège · gravy</text>
+<text x="56" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Profondeur selon la météo</text>
+<text x="56" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">−50 % haussier, −85 % baissier · starwif</text>
 <rect x="40" y="322" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="40" y="330" width="3" height="44" rx="1.5" fill="#4ade80"/>
-<text x="56" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Arrêter les tokens tout neufs</text>
-<text x="56" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">98,6 % finissent &lt; 1 000 $ · Solidus</text>
+<text x="56" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Sortir quand le volume meurt</text>
+<text x="56" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">jamais la 2e vague · BJW</text>
 <rect x="40" y="396" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="40" y="404" width="3" height="44" rx="1.5" fill="#4ade80"/>
-<text x="56" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Petites mises, stop par jour</text>
-<text x="56" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">limite de perte quotidienne · Orellana</text>
+<text x="56" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Vendre en 3 paliers</text>
+<text x="56" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">+50 %, +100 %, +150 % · gravy</text>
+<rect x="40" y="470" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="40" y="478" width="3" height="44" rx="1.5" fill="#4ade80"/>
+<text x="56" y="495" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Pause après 2 pertes</text>
+<text x="56" y="515" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">stop du jour, taille −50 % · J. Wang</text>
 <text x="395" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#F59E0B">POSSIBLE, AVEC DU TRAVAIL</text>
 <line x1="395" y1="76" x2="705" y2="76" stroke="#F59E0B" stroke-opacity="0.5"/>
 <rect x="395" y="100" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="395" y="108" width="3" height="44" rx="1.5" fill="#F59E0B"/>
-<text x="411" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Plusieurs bons wallets, même token</text>
-<text x="411" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">« 15+ top traders » · gravy · Helius</text>
+<text x="411" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Frais payés vs market cap</text>
+<text x="411" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">trop bas = faux volume · Vladify</text>
 <rect x="395" y="174" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="395" y="182" width="3" height="44" rx="1.5" fill="#F59E0B"/>
-<text x="411" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Trier les wallets sur leurs stats</text>
-<text x="411" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">win rate, régularité · Scape</text>
+<text x="411" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Plusieurs bons wallets, même coin</text>
+<text x="411" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">1-2 smart wallets · Vladify, gravy</text>
 <rect x="395" y="248" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="395" y="256" width="3" height="44" rx="1.5" fill="#F59E0B"/>
-<text x="411" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Acheter juste avant la migration</text>
-<text x="411" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">« final stretch » · test Parasol</text>
+<text x="411" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Passé du créateur, bundles</text>
+<text x="411" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">dev qui a déjà rug = non · Bez</text>
 <rect x="395" y="322" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="395" y="330" width="3" height="44" rx="1.5" fill="#F59E0B"/>
-<text x="411" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Repérer le thème du moment</text>
-<text x="411" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">nouvelle chaîne, viral · gravy, Kilo</text>
+<text x="411" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Acheter avant la migration</text>
+<text x="411" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">vendre avant 50 k$ · starwif, Parasol</text>
+<rect x="395" y="396" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="395" y="404" width="3" height="44" rx="1.5" fill="#F59E0B"/>
+<text x="411" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Le thème du moment</text>
+<text x="411" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">tweets, viral · Kilo, Megga, Orangie</text>
 <text x="750" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#ff7b7b">IMPOSSIBLE OU PROUVÉ PERDANT</text>
 <line x1="750" y1="76" x2="1060" y2="76" stroke="#ff7b7b" stroke-opacity="0.5"/>
 <rect x="750" y="100" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="750" y="108" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
-<text x="766" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Copier un wallet avec retard</text>
-<text x="766" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">−41 % par token avec 2 min · test</text>
+<text x="766" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Copier un wallet</text>
+<text x="766" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">−0,6 SOL en 1 h · Vladify · test −41 %</text>
 <rect x="750" y="174" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="750" y="182" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
-<text x="766" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Suivre les calls TikTok / X</text>
-<text x="766" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">API X payante, trop tard · Kilo</text>
+<text x="766" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Sniper les tokens à 5-15 k$</text>
+<text x="766" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">39 % gagnants · 98,6 % finissent morts</text>
 <rect x="750" y="248" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="750" y="256" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
-<text x="766" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Signaux IA payants (Velvet)</text>
-<text x="766" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">boîte noire, invérifiable · gravy</text>
+<text x="766" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Calls, Discords, PnL de KOL</text>
+<text x="766" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">wallets cachés, gains invérifiables</text>
 <rect x="750" y="322" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="750" y="330" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
-<text x="766" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Perps, levier, macro BTC</text>
-<text x="766" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">autre marché, autre risque · Orellana</text>
+<text x="766" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Perps et levier</text>
+<text x="766" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">Scape, Orellana : −40 k$</text>
 <rect x="750" y="396" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
 <rect x="750" y="404" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
-<text x="766" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Vitesse d’un terminal pro</text>
-<text x="766" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">Padre, app mobile : inutile en fictif</text>
-<text x="40" y="514" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#F59E0B">PROPOSITIONS</text>
-<rect x="40" y="528" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
-<text x="54" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Bot « Repli établi »</text>
-<text x="54" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">≥ 1 M$, ≤ 30 jours, top 10 &lt; 35 %</text>
-<rect x="300" y="528" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
-<text x="314" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Filtre météo SOL sur tous</text>
-<text x="314" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">pas d’achat si SOL −3 % en 1 h</text>
-<rect x="560" y="528" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
-<text x="574" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Couper Trencheurs et 1:10</text>
-<text x="574" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">source migrations : −93 % en 1 jour</text>
-<rect x="820" y="528" width="240" height="64" rx="6" fill="#161a23" stroke="#A5ACBA" stroke-dasharray="5 4"/>
-<text x="834" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#D3D7DF">Plus tard : multi-wallets</text>
-<text x="834" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">si tu crées une clé Helius gratuite</text>
-<line x1="40" y1="624" x2="1060" y2="624" stroke="rgba(255,255,255,0.10)"/>
-<rect x="40" y="642" width="3" height="14" rx="1.5" fill="#4ade80"/>
-<text x="52" y="653" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Faisable avec les données gratuites actuelles</text>
-<rect x="380" y="642" width="3" height="14" rx="1.5" fill="#F59E0B"/>
-<text x="392" y="653" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Demande une clé ou du code en plus</text>
-<rect x="720" y="642" width="3" height="14" rx="1.5" fill="#ff7b7b"/>
-<text x="732" y="653" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">À ne pas faire</text>
+<text x="766" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Terminal pro, 16 h d’écran</text>
+<text x="766" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">Axiom, Padre : inutile pour un bot</text>
+<text x="40" y="596" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#F59E0B">PROPOSITIONS</text>
+<rect x="40" y="610" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+<text x="54" y="637" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Bot « Repli confirmé »</text>
+<text x="54" y="657" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">−40 à −80 %, ≥ 1 M$, 2 vertes</text>
+<rect x="300" y="610" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+<text x="314" y="637" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Météo + stop du jour</text>
+<text x="314" y="657" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">SOL −3 % en 1 h · 2 pertes = pause</text>
+<rect x="560" y="610" width="240" height="64" rx="6" fill="#161a23" stroke="#A5ACBA" stroke-dasharray="5 4"/>
+<text x="574" y="637" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#D3D7DF">Plus tard : wallets, frais</text>
+<text x="574" y="657" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">avec une clé Helius gratuite</text>
+<rect x="820" y="610" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+<text x="834" y="637" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Couper Trencheurs et 1:10</text>
+<text x="834" y="657" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">tokens neufs : −93 % en 1 jour</text>
+<line x1="40" y1="710" x2="1060" y2="710" stroke="rgba(255,255,255,0.10)"/>
+<rect x="40" y="728" width="3" height="14" rx="1.5" fill="#4ade80"/>
+<text x="52" y="739" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Faisable avec les données gratuites actuelles</text>
+<rect x="380" y="728" width="3" height="14" rx="1.5" fill="#F59E0B"/>
+<text x="392" y="739" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Demande une clé ou du code en plus</text>
+<rect x="720" y="728" width="3" height="14" rx="1.5" fill="#ff7b7b"/>
+<text x="732" y="739" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">À ne pas faire</text>
 </svg>
   </div>
   <p class="scroll-hint">← fais glisser pour voir tout le schéma →</p>
 
-  <h2>2. Vidéo par vidéo</h2>
-  <p>Les captures viennent des vidéos (cliquer sur le titre pour la voir sur YouTube). Les légendes reprennent le texte affiché à l’écran.</p>
-
-  <article class="vid">
-    <header>
-      <p class="k">gravy</p>
-      <h3><a href="https://www.youtube.com/watch?v=SaLXNCcUTmA" rel="noopener">Easiest Memecoin Trading Strategy (Full Breakdown)</a></h3>
-      <p class="meta">11 min · 30 nov. 2026 · outil : Velvet</p>
-    </header>
-    <div class="shots"><figure><img src="img/gravy-54.jpg" width="640" height="360" loading="lazy" alt="0:54 · « snipe new pairs » : ça perd la plupart du temps"><figcaption>0:54 · « snipe new pairs » : ça perd la plupart du temps</figcaption></figure>
-<figure><img src="img/gravy-148.jpg" width="640" height="360" loading="lazy" alt="2:28 · après un repli : SOL +60-70 %, $PONS +872 %"><figcaption>2:28 · après un repli : SOL +60-70 %, $PONS +872 %</figcaption></figure>
-<figure><img src="img/gravy-247.jpg" width="640" height="360" loading="lazy" alt="4:07 · les 10 plus gros wallets ont 80 % : on fuit"><figcaption>4:07 · les 10 plus gros wallets ont 80 % : on fuit</figcaption></figure>
-<figure><img src="img/gravy-355.jpg" width="640" height="360" loading="lazy" alt="5:55 · au moins 1 M$ de market cap"><figcaption>5:55 · au moins 1 M$ de market cap</figcaption></figure>
-<figure><img src="img/gravy-568.jpg" width="640" height="360" loading="lazy" alt="9:28 · « si plus de 15 top traders l’achètent »"><figcaption>9:28 · « si plus de 15 top traders l’achètent »</figcaption></figure>
-<figure><img src="img/gravy-632.jpg" width="640" height="360" loading="lazy" alt="10:32 · le gain montré : +5 $ en quelques minutes"><figcaption>10:32 · le gain montré : +5 $ en quelques minutes</figcaption></figure></div>
-    <div class="cols">
-      <div><p class="lab">Ce qu’il fait</p><ul><li>Arrête d’acheter les tokens à peine sortis (« ça perd la plupart du temps »).</li><li>Attend qu’un coin déjà installé (au moins 1 M$) retombe, puis achète le repli.</li><li>Regarde la répartition : si les 10 plus gros wallets ont ~80 %, il n’achète pas.</li><li>Confirme avec les « multi-buys » : plusieurs top traders qui achètent en même temps.</li></ul></div>
-      <div>
-        <p class="lab up">On garde</p><p>Le repli sur coin établi, le contrôle des holders, l’idée de confluence.</p>
-        <p class="lab down">On jette</p><p>Les « signaux IA » de Velvet : impossible de vérifier ce qu’il y a dedans.</p>
-        <p class="lab warn">Ce qu’il vend</p><p class="sell">Lien d’inscription Velvet dans la description.</p>
-      </div>
-    </div>
-  </article>
-
-  <article class="vid">
-    <header>
-      <p class="k">Kilo</p>
-      <h3><a href="https://www.youtube.com/watch?v=8whsRZCbCno" rel="noopener">How I Made $15,268 Trading Memecoins On The Pumpfun App</a></h3>
-      <p class="meta">12 min · app pump.fun, terminal Padre, Serenity</p>
-    </header>
-    <div class="shots"><figure><img src="img/kilo-24.jpg" width="640" height="360" loading="lazy" alt="0:24 · « j’entre quand MON setup apparaît »"><figcaption>0:24 · « j’entre quand MON setup apparaît »</figcaption></figure>
-<figure><img src="img/kilo-54.jpg" width="640" height="360" loading="lazy" alt="0:54 · des calls de coins en temps réel"><figcaption>0:54 · des calls de coins en temps réel</figcaption></figure>
-<figure><img src="img/kilo-163.jpg" width="640" height="360" loading="lazy" alt="2:43 · le prix du BTC fait bouger les memecoins"><figcaption>2:43 · le prix du BTC fait bouger les memecoins</figcaption></figure>
-<figure><img src="img/kilo-178.jpg" width="640" height="360" loading="lazy" alt="2:53 · quand les gens ont peur, le volume baisse"><figcaption>2:53 · quand les gens ont peur, le volume baisse</figcaption></figure>
-<figure><img src="img/kilo-326.jpg" width="640" height="360" loading="lazy" alt="5:26 · « je l’ai call à 5 k »"><figcaption>5:26 · « je l’ai call à 5 k »</figcaption></figure>
-<figure><img src="img/kilo-380.jpg" width="640" height="360" loading="lazy" alt="6:20 · regarder le risque avant de suivre qui que ce soit"><figcaption>6:20 · regarder le risque avant de suivre qui que ce soit</figcaption></figure></div>
-    <div class="cols">
-      <div><p class="lab">Ce qu’il fait</p><ul><li>Trouve les coins par la viralité (TikTok, Instagram, X) et les calls d’une communauté.</li><li>N’entre que quand son setup est là, pas sur une impulsion.</li><li>Regarde d’abord le BTC et le SOL : marché qui chute = peur = peu de volume = il attend.</li></ul></div>
-      <div>
-        <p class="lab up">On garde</p><p>La météo du marché avant chaque achat. Un bot qui n’achète que sur ses règles, c’est déjà ce qu’on fait.</p>
-        <p class="lab down">On jette</p><p>Les calls et la viralité : pas d’accès gratuit, et quand on le voit c’est déjà monté.</p>
-        <p class="lab warn">Ce qu’il vend</p><p class="sell">Vidéo marquée « AD » (pub pump.fun), Discord payant Serenity, lien Padre.</p>
-      </div>
-    </div>
-  </article>
-
-  <article class="vid">
-    <header>
-      <p class="k">Megga</p>
-      <h3><a href="https://www.youtube.com/watch?v=lNtHqdYszfQ" rel="noopener">The EXACT Memecoin Strategy That Made Me $1,000,000</a></h3>
-      <p class="meta">18 min · 11 nov. 2026 · terminal Padre</p>
-    </header>
-    <div class="shots"><figure><img src="img/megga-108.jpg" width="640" height="360" loading="lazy" alt="1:48 · il dessine la forme du mouvement qu’il attend"><figcaption>1:48 · il dessine la forme du mouvement qu’il attend</figcaption></figure>
-<figure><img src="img/megga-148.jpg" width="640" height="360" loading="lazy" alt="2:28 · le terminal pendant un trade"><figcaption>2:28 · le terminal pendant un trade</figcaption></figure>
-<figure><img src="img/megga-316.jpg" width="640" height="360" loading="lazy" alt="5:16 · zone d’entrée marquée sur le graphique"><figcaption>5:16 · zone d’entrée marquée sur le graphique</figcaption></figure></div>
-    <div class="cols">
-      <div><p class="lab">Ce qu’il fait</p><ul><li>Chapitres : exécution et volume, gestion du risque et mental, passage aux midcaps, recherche.</li><li>Presque toute la vidéo est sa webcam + son terminal : à 320 px, on ne lit pas les chiffres.</li><li>Sans le son, je ne peux pas te donner ses règles exactes : je ne les invente pas.</li></ul></div>
-      <div>
-        <p class="lab up">On garde</p><p>Ce qui est sûr : il insiste sur le volume réel et la gestion du risque (chapitres 2 et 3).</p>
-        <p class="lab down">On jette</p><p>Rien de précis à coder sans la transcription.</p>
-        <p class="lab warn">Ce qu’il vend</p><p class="sell">Lien affilié Padre, outil j7tracker, cours sur Whop.</p>
-      </div>
-    </div>
-  </article>
-
-  <article class="vid">
-    <header>
-      <p class="k">Scape</p>
-      <h3><a href="https://www.youtube.com/watch?v=StO3I-A511o" rel="noopener">Comment repérer les traders qui gagnent vraiment ?</a></h3>
-      <p class="meta">12 min · en français · outil : Stalk Market</p>
-    </header>
-    <div class="shots"><figure><img src="img/scape-138.jpg" width="640" height="360" loading="lazy" alt="2:18 · une grille de wallets suivis, chacun avec sa courbe"><figcaption>2:18 · une grille de wallets suivis, chacun avec sa courbe</figcaption></figure>
-<figure><img src="img/scape-168.jpg" width="640" height="360" loading="lazy" alt="2:48 · gains (vert) et pertes (rouge) token par token"><figcaption>2:48 · gains (vert) et pertes (rouge) token par token</figcaption></figure>
-<figure><img src="img/scape-247.jpg" width="640" height="360" loading="lazy" alt="4:07 · la fiche d’un wallet : win rate, PnL, historique"><figcaption>4:07 · la fiche d’un wallet : win rate, PnL, historique</figcaption></figure></div>
-    <div class="cols">
-      <div><p class="lab">Ce qu’il fait</p><ul><li>Classe les wallets par gain, taux de réussite et régularité de la courbe.</li><li>Regarde si les gains viennent de beaucoup de trades ou d’un seul coup de chance.</li><li>Suit ensuite les meilleurs.</li></ul></div>
-      <div>
-        <p class="lab up">On garde</p><p>Juger un wallet sur la durée, pas sur un coup. Utile si on fait un jour la confluence de wallets.</p>
-        <p class="lab down">On jette</p><p>Copier un wallet tout seul : les tests chiffrés plus bas sont négatifs. Stalk Market : je n’ai trouvé aucun avis indépendant.</p>
-        <p class="lab warn">Ce qu’il vend</p><p class="sell">Lien d’inscription Stalk Market, Telegram « récupère mes wallets ».</p>
-      </div>
-    </div>
-  </article>
-
-  <article class="vid">
-    <header>
-      <p class="k">Sebastian Orellana</p>
-      <h3><a href="https://www.youtube.com/watch?v=-XGXulx6DvU" rel="noopener">The Exact Strategy That Made Me $1M Trading</a></h3>
-      <p class="meta">17 min · perps sur le BTC, pas des memecoins</p>
-    </header>
-    <div class="shots"><figure><img src="img/orellana-127.jpg" width="640" height="360" loading="lazy" alt="2:07 · il suit l’actu et quelques comptes X"><figcaption>2:07 · il suit l’actu et quelques comptes X</figcaption></figure>
-<figure><img src="img/orellana-264.jpg" width="640" height="360" loading="lazy" alt="4:24 · les zones où tout le monde met ses stops"><figcaption>4:24 · les zones où tout le monde met ses stops</figcaption></figure>
-<figure><img src="img/orellana-343.jpg" width="640" height="360" loading="lazy" alt="5:43 · la cassure qui déclenche les liquidations"><figcaption>5:43 · la cassure qui déclenche les liquidations</figcaption></figure></div>
-    <div class="cols">
-      <div><p class="lab">Ce qu’il fait</p><ul><li>Pas d’indicateurs : sentiment, macro et événements (Fed du 9 déc.).</li><li>Repère où sont les stops des autres et joue la cassure.</li><li>Raconte avoir perdu 10 k$ en 25 secondes sur son téléphone, et forcer des trades.</li><li>« Si tu n’acceptes pas de perdre, ne joue pas. »</li></ul></div>
-      <div>
-        <p class="lab up">On garde</p><p>Ne pas forcer : pas de trade sans raison, limite de perte, regarder le marché global.</p>
-        <p class="lab down">On jette</p><p>Les perps et le levier : autre marché, et on peut tout perdre en secondes.</p>
-        <p class="lab warn">Ce qu’il vend</p><p class="sell">Pas de lien vendu dans ce que j’ai vu.</p>
-      </div>
-    </div>
-  </article>
-
-  <h2>3. Ce que disent les chiffres</h2>
-  <p>Ce qui m’a le plus appris. Attention : plusieurs sources vendent des outils, et aucune n’est une étude indépendante relue par des pairs.</p>
+  <h2>2. Ce que disent les chiffres</h2>
+  <p>D’abord ce que montrent les vidéos elles-mêmes, puis les tests trouvés en ligne. Attention : plusieurs sources vendent des outils, et aucune n’est une étude indépendante.</p>
+  <p class="sub">Dans les 24 vidéos</p>
+  <div class="stats">
+<div class="stat"><p class="n">5 / 24</p><p>vidéos achètent des replis sur des coins déjà installés. C’est la même idée que notre seul bot gagnant, Repli (+7 %).</p></div>
+<div class="stat"><p class="n">39 %</p><p>de trades gagnants pour Megga, le trader « à 1 M$ » (41 sur 105). Il gagne parce que ses gains sont plus gros que ses pertes, pas parce qu’il a souvent raison.</p></div>
+<div class="stat"><p class="n">−0,6 SOL</p><p>en 1 heure de copy-trading pour Vladify, le seul à tester en direct. Et Scape, présenté comme copieur de memecoins, copie en fait des perps.</p></div>
+<div class="stat"><p class="n">11 / 24</p><p>vidéos montrent de vraies pertes : −42 278 $ (Orangie), −650 000 $ (James Wang), de 1,5 M$ à 3 997 $ (insentos).</p></div>
+<div class="stat"><p class="n">23 / 24</p><p>vendent quelque chose : Axiom, Padre, Fomo, GMGN, TradeWiz, Velvet, Stalk Market, des Discords.</p></div>
+<div class="stat"><p class="n">15 268 $</p><p>pour Kilo, surtout des récompenses de « calls » versées par pump.fun. Pas des gains de trading.</p></div>
+  </div>
+  <p class="sub">Tests trouvés en ligne</p>
   <div class="stats">
 <div class="stat"><p class="n">98,6 %</p><p>des tokens pump.fun finissent avec moins de 1 000 $ de liquidité (Solidus Labs, plus de 7 millions de tokens).</p><a href="https://blockonomi.com/crypto-rug-pull-statistics-2026" rel="noopener">Blockonomi</a></div>
-<div class="stat"><p class="n">−41 %</p><p>par token en copiant de gros groupes de wallets avec 2 min de retard (93 tokens, médiane −95 %). Copier un seul wallet : −20 % par trade.</p><a href="https://www.tokenpost.com/news/investing/35409" rel="noopener">TokenPost</a></div>
-<div class="stat"><p class="n">18 %</p><p>de trades gagnants sur 3 530 trades d’agents IA. La pire méthode : suivre les baleines (−8,8 % par trade). La meilleure : acheter juste avant la migration et ressortir en 15 à 60 min (+6,4 %). Chiffres du vendeur, avec des totaux qui ne collent pas.</p><a href="https://parasol.so/blog/what-3500-solana-trades-taught-us" rel="noopener">Parasol</a></div>
-<div class="stat"><p class="n">61 %</p><p>des 10 % meilleurs wallets (sur 194 610) restent gagnants les 13 jours suivants. Mieux qu’une pièce, mais loin d’être sûr. Seuls 30 % des wallets sont gagnants.</p><a href="https://conyr.ai/blog/position-correct-solana-wallet-win-rate" rel="noopener">Conyr</a></div>
-<div class="stat"><p class="n">12 / 30</p><p>des wallets les plus rentables de la semaine ne passent pas les tests de copie. Beaucoup font plus de 90 % de leur gain sur un seul coin.</p><a href="https://dextrading.com/academy/why-copy-trade-loses-solana-meme-coins" rel="noopener">DexTrading</a></div>
+<div class="stat"><p class="n">−41 %</p><p>par token en copiant de gros groupes de wallets avec 2 min de retard (93 tokens). Copier un seul wallet : −20 % par trade.</p><a href="https://www.tokenpost.com/news/investing/35409" rel="noopener">TokenPost</a></div>
+<div class="stat"><p class="n">18 %</p><p>de trades gagnants sur 3 530 trades d’agents IA. Le pire : suivre les baleines. Le mieux : acheter juste avant la migration et ressortir en 15 à 60 min. Chiffres du vendeur.</p><a href="https://parasol.so/blog/what-3500-solana-trades-taught-us" rel="noopener">Parasol</a></div>
+<div class="stat"><p class="n">61 %</p><p>des 10 % meilleurs wallets (sur 194 610) restent gagnants les 13 jours suivants. Mieux qu’une pièce, loin d’être sûr.</p><a href="https://conyr.ai/blog/position-correct-solana-wallet-win-rate" rel="noopener">Conyr</a></div>
+<div class="stat"><p class="n">12 / 30</p><p>des wallets les plus rentables de la semaine ne passent pas les tests de copie : souvent 90 % du gain sur un seul coin.</p><a href="https://dextrading.com/academy/why-copy-trade-loses-solana-meme-coins" rel="noopener">DexTrading</a></div>
 <div class="stat"><p class="n">94 %</p><p>des traders de memecoins Solana perdent de l’argent.</p><a href="https://tremplin.io/crypto-94-of-solana-memecoin-traders-lose-money/" rel="noopener">Tremplin</a></div>
   </div>
 
   <div class="verdict">
-    <p>Les 5 vidéos disent la même chose que nos chiffres : les tokens tout neufs perdent, le repli d’un coin solide est la seule piste qui tient.</p>
-    <small>Notre bot Repli est le seul positif après un jour (+7 %), et les bots sur les migrations ont perdu jusqu’à 93 %. Tous les vidéastes vendent quelque chose (outil, Discord, cours) : leurs gains affichés ne sont pas vérifiables.</small>
+    <p>24 vidéos, une même leçon : les tokens tout neufs se jouent à la main, des heures par jour, et même les pros y perdent gros. Ce qu’un bot fait mieux qu’un humain, c’est attendre un vrai repli et respecter ses règles sans s’énerver.</p>
+    <small>Après 22 h de test : Repli est à 107 $ (stop mobile) et 107 $ (stop fixe). Tous les autres bots sont entre 7 $ et 69 $. Les deux bots sur les migrations ont perdu plus de 90 %.</small>
   </div>
 
+  <h2>3. Vidéo par vidéo</h2>
+  <p>Rangées par famille. Clique sur un titre pour ouvrir la vidéo sur YouTube, et sur « Ses règles exactes » pour voir tout ce que Gemini a relevé.</p>
+  <nav class="toc" aria-label="Familles de vidéos"><a href="#f-repli">Acheter le repli <span>5</span></a><a href="#f-neufs">Tokens neufs et scalping <span>7</span></a><a href="#f-buzz">Le buzz du moment <span>3</span></a><a href="#f-copie">Copier des wallets <span>4</span></a><a href="#f-risque">Gestion du risque et erreurs <span>5</span></a></nav>
+<section class="fam" id="f-repli"><h3>Acheter le repli</h3><p class="intro">5 vidéos. Attendre qu’un coin déjà installé chute fort, puis acheter quand ça se stabilise. C’est la seule famille proche de notre bot gagnant, et la plus facile à automatiser.</p>
+  <article class="vid" id="vSaLXNCcUTmA">
+    <header>
+      <p class="k">gravy</p>
+      <h4><a href="https://www.youtube.com/watch?v=SaLXNCcUTmA" rel="noopener">Easiest Memecoin Trading Strategy (Full Breakdown)</a></h4>
+      <p class="meta">11 min · vend : Velvet Terminal, Liens affiliés dans la description</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vSaLXNCcUTmA_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de gravy"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vSaLXNCcUTmA_28.jpg" width="320" height="180" loading="lazy" alt="Leaderboard des traders KOL avec PnL et taux de réussite"><figcaption><span class="ts">00:28</span> Leaderboard des traders KOL avec PnL et taux de réussite</figcaption></figure><figure><img src="img/vSaLXNCcUTmA_420.jpg" width="320" height="180" loading="lazy" alt="Interface Velvet AI montrant les niveaux de support/résistance calculés"><figcaption><span class="ts">07:00</span> Interface Velvet AI montrant les niveaux de support/résistance calculés</figcaption></figure><figure><img src="img/vSaLXNCcUTmA_545.jpg" width="320" height="180" loading="lazy" alt="Configuration des filtres du flux : Multi-buys et AI signals activés"><figcaption><span class="ts">09:05</span> Configuration des filtres du flux : Multi-buys et AI signals activés</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur l&#x27;utilisation de l&#x27;outil Velvet pour filtrer les memecoins via deux méthodes : le trading de replis (dip buying) sur des jetons à forte narration avec support technique, et le scalping basé sur les &#x27;multi-buys&#x27; (consensus de 15+ traders rentables). L&#x27;approche privilégie l&#x27;analyse on-chain et l&#x27;IA pour éviter les scams et les bottes.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Repli d’au moins 50 % sur un coin à plus de 1 M$, stop sous le support, vente à la résistance. C’est très proche de notre bot Repli.</p></div>
+      <div><p class="lab down">On jette</p><p>Les « signaux IA » payants de Velvet et la confluence de 15 traders : invérifiable gratuitement. Son gain montré : +5,37 $.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Velvet Terminal (filtre Trending : Age max 1500 min, Market Cap min 1M$)</li><li>Flux &#x27;Feed&#x27; personnalisé : Multi-buys et AI signals uniquement</li><li>Vérification sociale via X (Twitter) pour valider le développeur/mascotte</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Méthode Dip : Achat sur support technique validé par IA <span class="ts">06:51</span></li><li>Méthode Multi-buy : Entrée rapide dès qu&#x27;une alerte affiche 15+ traders rentables <span class="ts">09:32</span></li><li>Condition de sécurité : Liquidity locked, pas de bundling, pas de manipulation par bottes <span class="ts">05:30</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Méthode Dip : Stop loss sous le support (ex: 800k$ MC), Take profit à la résistance (ex: 1.4M$ MC) <span class="ts">07:10</span></li><li>Méthode Multi-buy : Scalp rapide après quelques minutes de momentum haussier <span class="ts">10:23</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position : Test à 10$ ou 0.5 SOL (50$) par trade</li><li>Gestion : Ne pas suivre aveuglément un seul trader, chercher le consensus</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Trade $Artcoin : +5.37$ (+10.59%) en 5 minutes <span class="ts">10:38</span></li><li>Leaderboard KOL : Gains mensuels montrés jusqu&#x27;à +1991 SOL <span class="ts">00:28</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas se fier uniquement à l&#x27;analyse technique sans narration</li><li>Éviter les flux &#x27;Smart Money&#x27; bruts (non filtrés) car ils contiennent beaucoup de rug pulls</li><li>Ne pas cliquer sur des liens tiers suspects</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vCqGHsyccCvo">
+    <header>
+      <p class="k">CHOP</p>
+      <h4><a href="https://www.youtube.com/watch?v=CqGHsyccCvo" rel="noopener">How to Buy Meme Coin Dips for Maximum Profit | Easy Strategy Explained</a></h4>
+      <p class="meta">10 min · vend : Discord gratuit</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vCqGHsyccCvo_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de CHOP"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vCqGHsyccCvo_37.jpg" width="320" height="180" loading="lazy" alt="Graphique montrant les règles de pourcentage de dip (40% min, 75% max)"><figcaption><span class="ts">00:37</span> Graphique montrant les règles de pourcentage de dip (40% min, 75% max)</figcaption></figure><figure><img src="img/vCqGHsyccCvo_221.jpg" width="320" height="180" loading="lazy" alt="Graphique illustrant le comptage des bougies rouges au bas du dip"><figcaption><span class="ts">03:41</span> Graphique illustrant le comptage des bougies rouges au bas du dip</figcaption></figure><figure><img src="img/vCqGHsyccCvo_567.jpg" width="320" height="180" loading="lazy" alt="Exemple de trade réussi avec 37,58% de profit"><figcaption><span class="ts">09:27</span> Exemple de trade réussi avec 37,58% de profit</figcaption></figure></div>
+    <p class="sum">La stratégie consiste à acheter des replis (dips) sur des memecoins déjà établis. L&#x27;auteur attend une baisse spécifique, une consolidation avec un nombre minimal de bougies rouges, et une confirmation par des bougies vertes avant d&#x27;entrer.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Des règles de bougies précises et faciles à coder : repli de 40 à 80 %, 4 à 6 bougies rouges en bas, puis 2 vertes ou 1 verte au moins moitié aussi grande que la dernière rouge.</p></div>
+      <div><p class="lab down">On jette</p><p>« 6 trades, 100 % gagnants » : beaucoup trop peu pour y croire, et aucun stop chiffré.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Coins ayant déjà un historique de prix et plusieurs replis passés</li><li>Analyse visuelle des graphiques (Moomin/Axiom Trade)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Dip minimum de 40% <span class="ts">00:37</span></li><li>Dip maximum conseillé de 75-80% <span class="ts">00:54</span></li><li>Minimum de 4 à 6 bougies rouges au bas du dip <span class="ts">03:41</span></li><li>Confirmation par au moins 2 bougies vertes, ou une bougie verte dont la taille est &gt;= 50% de la bougie rouge précédente <span class="ts">05:14</span></li><li>Recherche d&#x27;un double rebond (double bounce) <span class="ts">05:49</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>La règle stipule que le prochain mouvement haussier doit casser le précédent sommet (ATH) <span class="ts">08:24</span></li><li>Pas de règles de stop loss ou de take profit chiffrées fournies</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Exemple montré : 37,58% de profit ($305,86) sur un trade de 16 minutes <span class="ts">09:27</span></li><li>Taux de réussite revendiqué : 6 trades, 100% de win rate <span class="ts">09:27</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas forcer les dips trop profonds (risque de non-reprise)</li><li>Attention à la pression vendeuse excessive lors des chutes importantes</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="v_czWNiE5Qmw">
+    <header>
+      <p class="k">starwifpump</p>
+      <h4><a href="https://www.youtube.com/watch?v=-czWNiE5Qmw" rel="noopener">How I Find the PERFECT Entry on Memecoins (Full Strategy)</a></h4>
+      <p class="meta">13 min · vend : Axiom, Discord communautaire gratuit, VIP Mentorship</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v_czWNiE5Qmw_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de starwifpump"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v_czWNiE5Qmw_30.jpg" width="320" height="180" loading="lazy" alt="Dashboard Axiom Pulse avec les colonnes New Pairs et Final Stretch"><figcaption><span class="ts">00:30</span> Dashboard Axiom Pulse avec les colonnes New Pairs et Final Stretch</figcaption></figure><figure><img src="img/v_czWNiE5Qmw_91.jpg" width="320" height="180" loading="lazy" alt="Graphique Jimothy montrant la zone d&#x27;accumulation 5M-7M$"><figcaption><span class="ts">01:31</span> Graphique Jimothy montrant la zone d&#x27;accumulation 5M-7M$</figcaption></figure><figure><img src="img/v_czWNiE5Qmw_349.jpg" width="320" height="180" loading="lazy" alt="Graphique Bark montrant l&#x27;entrée suite à un catalyseur social"><figcaption><span class="ts">05:49</span> Graphique Bark montrant l&#x27;entrée suite à un catalyseur social</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur l&#x27;identification de memecoins ayant subi une correction massive (85-90% depuis l&#x27;ATH) pour capturer un rebond technique. L&#x27;auteur utilise des outils de suivi de &#x27;smart money&#x27; et de &#x27;bundlers&#x27; pour filtrer les opportunités et privilégie le DCA dans des zones de support identifiées.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>La profondeur du repli dépend du marché : environ −50 % quand tout monte, −85 à −90 % depuis le sommet quand tout baisse. Confirmer sur le graphique 30 min, vendre au rebond.</p></div>
+      <div><p class="lab down">On jette</p><p>Racheter en plusieurs fois une chute de 90 % : si le coin est mort, on perd tout.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Axiom (axiom.trade) avec le dashboard Pulse</li><li>Filtres Pulse : New Pairs, Final Stretch, Migrated, OG Millionaires, Dev Paid</li><li>Suivi de 500+ portefeuilles de KOLs/Smart Money</li><li>Alertes Discord (Jack Developer)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Attendre une baisse de 85-90% depuis l&#x27;ATH <span class="ts">01:13</span></li><li>Zone d&#x27;accumulation : 5M$ - 7M$ market cap pour des coins à 47M$ ATH <span class="ts">01:22</span></li><li>Utiliser le DCA pour entrer dans la zone de support <span class="ts">02:12</span></li><li>Confirmation de support sur le graphique 30 minutes <span class="ts">02:42</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Vente lors du &#x27;relief bounce&#x27; (rebond de soulagement) <span class="ts">02:32</span></li><li>Prise de profit manuelle (ex: 1.8x sur Bark) <span class="ts">06:11</span></li><li>Sortie avant que le token ne tombe à zéro <span class="ts">03:39</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ne jamais &#x27;full port&#x27; (tout miser sur une seule position) <span class="ts">02:12</span></li><li>DCA obligatoire au lieu d&#x27;une entrée unique <span class="ts">06:08</span></li><li>Éviter les tokens sans structure ou les &#x27;scam coins&#x27; évidents <span class="ts">01:41</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Perte montrée : -1796$ <span class="ts">00:19</span></li><li>Gain Bark : 1.8x (entrée 180k-200k, sortie 350k) <span class="ts">06:04</span></li><li>Simulation Jimothy : 1000$ -&gt; 4000$ (entrée 5M, sortie 20M) <span class="ts">03:10</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Round-tripping (ne pas prendre ses profits et tout rendre au marché)</li><li>Copy-trading aveugle de portefeuilles non vérifiés</li><li>Vendre trop tôt (ex: Bark vendu à 350k, monté à 2.7M)</li><li>Attraper le couteau qui tombe (entrer avant la fin du nuke)</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="v__4TD1YlI9Q">
+    <header>
+      <p class="k">sleeptradesmemes</p>
+      <h4><a href="https://www.youtube.com/watch?v=-_4TD1YlI9Q" rel="noopener">My Simple Repeatable Memecoin Trading Strategy (Entries, Exits &amp; Risk)</a></h4>
+      <p class="meta">8 min · vend : Axiom.trade, Opportunity Engine, SolPump</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v__4TD1YlI9Q_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de sleeptradesmemes"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v__4TD1YlI9Q_74.jpg" width="320" height="180" loading="lazy" alt="Dashboard Axiom avec colonnes New Pairs et Final Stretch"><figcaption><span class="ts">01:14</span> Dashboard Axiom avec colonnes New Pairs et Final Stretch</figcaption></figure><figure><img src="img/v__4TD1YlI9Q_167.jpg" width="320" height="180" loading="lazy" alt="Interface de trading Axiom avec panneau d&#x27;ordres limites et frais de priorité"><figcaption><span class="ts">02:47</span> Interface de trading Axiom avec panneau d&#x27;ordres limites et frais de priorité</figcaption></figure><figure><img src="img/v__4TD1YlI9Q_377.jpg" width="320" height="180" loading="lazy" alt="Graphique 1 minute avec marquage manuel des supports et résistances"><figcaption><span class="ts">06:17</span> Graphique 1 minute avec marquage manuel des supports et résistances</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur deux axes : le sniping rapide de nouveaux tokens basés sur des catalyseurs (tweets) et le trading de rebonds sur des memecoins à plus forte capitalisation lors de chutes brutales. L&#x27;auteur utilise des outils de suivi en temps réel pour identifier les zones de support, les cassures de consolidation et les opportunités de scalping.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Acheter les chutes violentes de 80 à 90 % sur des coins plus gros, et les cassures après une consolidation.</p></div>
+      <div><p class="lab down">On jette</p><p>Sniper les tweets : il faut voir le tweet avant tout le monde. Résultats montrés : CATE 25 → 75 SOL, NEEDY 10 → 25 SOL.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Axiom.trade (onglet Pulse pour New Pairs, Final Stretch, Migrated)</li><li>Suivi de portefeuilles (KOL/Smart Wallets) via sidebar</li><li>Recherche par mots-clés basés sur des tweets d&#x27;influenceurs</li><li>Filtres de capitalisation boursière et volume sur l&#x27;onglet Discover</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Sniping : achat immédiat dès l&#x27;apparition du token sur Axiom après un tweet <span class="ts">01:14</span></li><li>Dip buying : achat sur chute violente (80-90%) sans raison fondamentale <span class="ts">02:47</span></li><li>Breakout : achat lors de la cassure d&#x27;une zone de consolidation/résistance <span class="ts">06:31</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Prise de profit sur les niveaux de résistance précédents <span class="ts">06:44</span></li><li>Sortie basée sur des objectifs de capitalisation boursière (ex: 20M vers 60M) <span class="ts">04:42</span></li><li>Sortie après un mouvement de hausse rapide (scalp) <span class="ts">08:34</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position type : 10 à 25 SOL par trade</li><li>Gestion du risque via des ordres limites pour capturer les mèches basses</li><li>Pas de stop loss chiffré mentionné</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Trade CATE : 25 SOL investis -&gt; 75 SOL récupérés (profit 50 SOL) <span class="ts">04:58</span></li><li>Trade NEEDY : 10 SOL investis -&gt; 25 SOL récupérés (profit 15 SOL) <span class="ts">08:38</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Risque élevé de perte totale lors du sniping de nouveaux tokens</li><li>Ne pas utiliser les alertes de prix (manquer les opportunités de breakout)</li><li>Paniquer lors des chutes violentes (80-90%) au lieu d&#x27;analyser la cause</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="v4mG3AQ7LeHY">
+    <header>
+      <p class="k">BJW</p>
+      <h4><a href="https://www.youtube.com/watch?v=4mG3AQ7LeHY" rel="noopener">Watch For THESE Signs When Buying The DIP With MEMECOINS</a></h4>
+      <p class="meta">15 min · vend : Best Wallet, Axiom Pro</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v4mG3AQ7LeHY_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de BJW"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v4mG3AQ7LeHY_212.jpg" width="320" height="180" loading="lazy" alt="Interface Axiom Pro avec indicateur VPVR sur le token LABUBU"><figcaption><span class="ts">03:32</span> Interface Axiom Pro avec indicateur VPVR sur le token LABUBU</figcaption></figure><figure><img src="img/v4mG3AQ7LeHY_486.jpg" width="320" height="180" loading="lazy" alt="Schéma explicatif du modèle des deux vagues"><figcaption><span class="ts">08:06</span> Schéma explicatif du modèle des deux vagues</figcaption></figure><figure><img src="img/v4mG3AQ7LeHY_833.jpg" width="320" height="180" loading="lazy" alt="Illustration du piège des &#x27;dumb money buyers&#x27; lors de la deuxième vague"><figcaption><span class="ts">13:53</span> Illustration du piège des &#x27;dumb money buyers&#x27; lors de la deuxième vague</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur le modèle des &#x27;deux vagues&#x27; pour éviter les pièges des memecoins. Il faut entrer durant la phase d&#x27;accumulation initiale et sortir avant que le volume ne s&#x27;effondre, en évitant absolument d&#x27;acheter lors du &#x27;dead cat bounce&#x27; (deuxième vague) où les investisseurs inexpérimentés se font piéger.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Sortir dès que le volume baisse, et ne jamais racheter la deuxième vague (le « rebond du chat mort »).</p></div>
+      <div><p class="lab down">On jette</p><p>Sortir en suivant les KOL et les initiés : on ne les voit pas en temps réel.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>DEXTools</li><li>Axiom Pro (axiom.trade)</li><li>Filtres : Trending (5M, 1H, 6H, 24H), Top, Gainers, New Pairs</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrer durant la phase d&#x27;accumulation avant la première vague <span class="ts">14:11</span></li><li>Rechercher une augmentation corrélée du volume et du nombre de holders <span class="ts">03:38</span></li><li>Utiliser le profil de volume (VPVR) pour confirmer l&#x27;intérêt des acheteurs <span class="ts">03:38</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Vendre quand le volume commence à diminuer <span class="ts">04:12</span></li><li>Sortir en suivant les mouvements des KOLs et des insiders <span class="ts">14:19</span></li><li>Ne pas espérer un retour aux sommets (ATH) lors d&#x27;un retest après une baisse <span class="ts">13:00</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Utiliser l&#x27;analyse technique classique (Head &amp; Shoulders, flags) sur les memecoins</li><li>Acheter lors du &#x27;dead cat bounce&#x27; en pensant à une continuation</li><li>Rester en position quand le volume s&#x27;effondre</li></ul></div></div></details>
+  </article></section><section class="fam" id="f-neufs"><h3>Tokens neufs et scalping</h3><p class="intro">7 vidéos. Acheter des tokens de quelques minutes à 5-50 k$ de market cap. Ça demande de la vitesse et un œil humain, et c’est ce que font nos bots qui perdent. On garde seulement leurs filtres de sécurité.</p>
+  <article class="vid" id="vlNtHqdYszfQ">
+    <header>
+      <p class="k">Megga</p>
+      <h4><a href="https://www.youtube.com/watch?v=lNtHqdYszfQ" rel="noopener">The EXACT Memecoin Strategy That Made Me $1,000,000</a></h4>
+      <p class="meta">18 min · vend : Terminal Axiom, Terminal Photon, Outil de mind-mapping Miro</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vlNtHqdYszfQ_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Megga"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vlNtHqdYszfQ_65.jpg" width="320" height="180" loading="lazy" alt="Courbe de PnL cumulée montrant +$360k"><figcaption><span class="ts">01:05</span> Courbe de PnL cumulée montrant +$360k</figcaption></figure><figure><img src="img/vlNtHqdYszfQ_145.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord de performance journalière (105 trades, 39% win rate)"><figcaption><span class="ts">02:25</span> Tableau de bord de performance journalière (105 trades, 39% win rate)</figcaption></figure><figure><img src="img/vlNtHqdYszfQ_662.jpg" width="320" height="180" loading="lazy" alt="Interface de détection de portefeuilles liés (dev bundling)"><figcaption><span class="ts">11:02</span> Interface de détection de portefeuilles liés (dev bundling)</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur le scalping à haute fréquence de nouveaux memecoins sur Solana, en ciblant des entrées précoces lors du lancement ou sur des replis de mi-cap. L&#x27;objectif est de multiplier les petits gains (2x-4x) pour compenser de nombreuses petites pertes, tout en évitant les pièges des &#x27;vamps&#x27; et des manipulations de développeurs.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Ses chiffres honnêtes : 39 % de trades gagnants (41 sur 105), objectif ×2 à ×4, stop à −30/−40 %, 0,2 à 0,3 SOL par trade pour débuter, jamais doubler la mise après une perte.</p></div>
+      <div><p class="lab down">On jette</p><p>Scalper des tokens à 15 k$ de market cap : c’est exactement ce que font nos bots qui perdent.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Utilisation de terminaux spécialisés (Photon, Axiom)</li><li>Surveillance des colonnes &#x27;New&#x27;, &#x27;Soon&#x27; et &#x27;Migrated&#x27;</li><li>Filtres de market cap : &#x27;Soon&#x27; à $15k, &#x27;Mid-caps&#x27; entre $15k-$50k</li><li>Vérification des liens Twitter/X et détection des portefeuilles liés (multi-walleting) via l&#x27;onglet &#x27;Holders&#x27;</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrée immédiate au lancement pour les &#x27;Soon&#x27; pairs <span class="ts">04:18</span></li><li>Entrée sur repli pour les mid-caps si conviction forte <span class="ts">05:17</span></li><li>Trigger : tokens avec narratif fort ou &#x27;vamps&#x27; (copies) identifiés très tôt <span class="ts">14:15</span></li><li>Recherche d&#x27;une capitalisation initiale autour de $15k <span class="ts">14:18</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Scalping rapide : quelques secondes à quelques minutes <span class="ts">02:35</span></li><li>Objectifs : 2x, 3x, 4x <span class="ts">03:54</span></li><li>Stop loss : 30-40% pour les low-caps <span class="ts">09:03</span></li><li>Sortie si invalidation de la structure (ex: chute de $15k vers $6k-$9k) <span class="ts">15:50</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Volume : 50 à 105+ trades par jour</li><li>Taille de position : 3-4 SOL pour les low-caps, 6-12 SOL pour les mid-caps <span class="ts">06:40</span></li><li>Règle débutant : taille fixe de 0.2-0.3 SOL <span class="ts">06:58</span></li><li>Interdiction de doubler la mise après une perte (pas de martingale) <span class="ts">12:11</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gain mensuel record : +$360,000 <span class="ts">01:05</span></li><li>Win rate : 39% (41 wins / 105 trades) <span class="ts">02:25</span></li><li>Solde portefeuille : ~600-650 SOL <span class="ts">02:20</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas couper ses pertes (hold jusqu&#x27;à zéro)</li><li>Doubler sa mise après une perte (casino mindset)</li><li>Négliger la vérification des portefeuilles liés (dev bundling)</li><li>Trader trop gros trop vite sans expérience</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="v2fceCogwYvM">
+    <header>
+      <p class="k">Megga</p>
+      <h4><a href="https://www.youtube.com/watch?v=2fceCogwYvM" rel="noopener">How I Made $15,000 Trading Memecoins In ONE DAY (FULL GUIDE)</a></h4>
+      <p class="meta">25 min · vend : Bullx Terminal, iTtrackar, Discord privé</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v2fceCogwYvM_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Megga"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v2fceCogwYvM_77.jpg" width="320" height="180" loading="lazy" alt="Interface Bullx Terminal avec les colonnes Trenches et Migrated"><figcaption><span class="ts">01:17</span> Interface Bullx Terminal avec les colonnes Trenches et Migrated</figcaption></figure><figure><img src="img/v2fceCogwYvM_810.jpg" width="320" height="180" loading="lazy" alt="Graphique Cyber montrant les points d&#x27;entrée et les ventes partielles"><figcaption><span class="ts">13:30</span> Graphique Cyber montrant les points d&#x27;entrée et les ventes partielles</figcaption></figure><figure><img src="img/v2fceCogwYvM_1058.jpg" width="320" height="180" loading="lazy" alt="Résumé P&amp;L sur iTtrackar affichant +55.47 SOL"><figcaption><span class="ts">17:38</span> Résumé P&amp;L sur iTtrackar affichant +55.47 SOL</figcaption></figure></div>
+    <p class="sum">Le trader utilise une stratégie basée sur les narratifs viraux (ex: cybersécurité, GTA) en suivant les portefeuilles d&#x27;influenceurs (KOLs) et les mouvements de volume. Il entre tôt sur des tokens à faible capitalisation et réalise des prises de profits partielles pour sécuriser son capital tout en gardant des &#x27;moonbags&#x27;.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Vendre par petits morceaux (5 % à la fois) en gardant un reste au cas où ça continue.</p></div>
+      <div><p class="lab down">On jette</p><p>Narratifs + wallets de KOL : il faut suivre X et les wallets en direct, toute la journée.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Bullx Terminal (onglets Trenches, Soon, Migrated)</li><li>iTtrackar pour le suivi de portefeuilles smart money/KOLs</li><li>Twitter (X) pour détecter les nouveaux narratifs et annonces</li><li>Recherche manuelle de tickers basés sur l&#x27;actualité réelle</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrée basée sur une thèse narrative forte <span class="ts">05:24</span></li><li>Confirmation par l&#x27;achat de portefeuilles suivis (KOLs) [04:26, 21:19]</li><li>Entrée sur consolidation à faible market cap (ex: 5k-6k ou 40k) [10:36, 13:42]</li><li>Réaction rapide aux &#x27;call-out wicks&#x27; (pics de volume après tweet d&#x27;influenceur) <span class="ts">17:02</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Prises de profits partielles par clips de 5% pour éviter de faire chuter le prix <span class="ts">12:35</span></li><li>Cibles psychologiques de market cap (ex: 500k pour CSI, 50k-60k pour Cyber) [04:45, 12:30]</li><li>Sortie immédiate si échec répété de cassure de résistance ou si les &#x27;bundle teams&#x27; commencent à vendre [15:30, 22:53]</li><li>Conservation d&#x27;un &#x27;moonbag&#x27; pour les spikes imprévus <span class="ts">16:03</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position variable : de 4.5 SOL à 50 SOL selon la conviction</li><li>Acceptation d&#x27;une perte potentielle de 50% sur des plays à haute conviction si le dev dump <span class="ts">19:15</span></li><li>Gestion active pour éviter de &#x27;vendre sur soi-même&#x27; (impact de liquidité)</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gain total d&#x27;environ 150 à 200 SOL sur une journée (soit ~15 000 USD) [00:06, 24:11]</li><li>Trade CSI : +60 SOL au sommet <span class="ts">08:50</span></li><li>Trade Cyber : +55.47 SOL <span class="ts">17:38</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Vendre des quantités trop importantes d&#x27;un coup (nuke le chart)</li><li>Entrer sur des coins où le développeur ou une équipe contrôle la majorité de l&#x27;offre (bundle)</li><li>Se laisser distraire par des copies (PVP) qui tuent le momentum du token original</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vxWAfqZOxmwE">
+    <header>
+      <p class="k">starwifpump</p>
+      <h4><a href="https://www.youtube.com/watch?v=xWAfqZOxmwE" rel="noopener">How I Trade Memecoins in 2026 (My Exact Strategy &amp; Setup)</a></h4>
+      <p class="meta">14 min · vend : Axiom.trade, Plasma Trade, Discord privé, Solpump</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vxWAfqZOxmwE_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de starwifpump"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vxWAfqZOxmwE_284.jpg" width="320" height="180" loading="lazy" alt="Menu des filtres Pulse sur Axiom (Protocoles, âge, holders)"><figcaption><span class="ts">04:44</span> Menu des filtres Pulse sur Axiom (Protocoles, âge, holders)</figcaption></figure><figure><img src="img/vxWAfqZOxmwE_695.jpg" width="320" height="180" loading="lazy" alt="Ligne de migration à 50k$ market cap sur le graphique"><figcaption><span class="ts">11:35</span> Ligne de migration à 50k$ market cap sur le graphique</figcaption></figure><figure><img src="img/vxWAfqZOxmwE_828.jpg" width="320" height="180" loading="lazy" alt="Interface de l&#x27;extension Plasma Trade avec boutons d&#x27;achat/vente"><figcaption><span class="ts">13:48</span> Interface de l&#x27;extension Plasma Trade avec boutons d&#x27;achat/vente</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur l&#x27;utilisation de la plateforme Axiom pour filtrer les memecoins sur Pump.fun en évitant les lancements risqués. L&#x27;auteur privilégie l&#x27;achat sur des replis de 50-70% après des dumps de bundles, tout en vendant avant la zone de migration vers Raydium pour sécuriser les gains.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Écarter les tokens où les bundles dépassent 40 % du top 10, et vendre avant la migration (~50 k$).</p></div>
+      <div><p class="lab down">On jette</p><p>Acheter des tokens de moins de 30 minutes : il montre lui-même une perte de −1 796 $.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Axiom.trade (onglet Pulse)</li><li>Filtre &#x27;Final Stretch&#x27; et &#x27;Migrated&#x27;</li><li>Filtre bundle : max 40% des top 10 holders</li><li>Filtre âge : max 30 minutes pour le Final Stretch</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Recherche de replis de 50% à 70% par rapport aux sommets <span class="ts">12:54</span></li><li>Entrée sur rebond après un dump causé par des bundles si les réseaux sociaux sont intacts <span class="ts">13:27</span></li><li>Utilisation du RSI pour identifier les creux locaux <span class="ts">09:58</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Vente dans la &#x27;pre-zone&#x27; avant la ligne de migration (~50k$ market cap) <span class="ts">12:12</span></li><li>Scalp cible de 30% à 40% sur les re-entrées <span class="ts">13:35</span></li><li>Sortie immédiate en cas de cascade de ventes massives <span class="ts">10:34</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ne pas trader les tokens avec plus de 40% de bundles <span class="ts">06:24</span></li><li>Éviter les tokens dont le développeur a supprimé le compte Twitter <span class="ts">13:22</span></li><li>Utilisation de Plasma Trade pour le paper trading avant de risquer du capital réel <span class="ts">01:12</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Aucun P&amp;L personnel chiffré montré, uniquement des exemples de market cap et pourcentages de hausse sur des tokens observés (ex: IGGY +314%)</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Plus de 95% des coins sont des scams/rugs <span class="ts">00:43</span></li><li>Les &#x27;New Pairs&#x27; sont souvent des bundles impossibles à trader équitablement <span class="ts">02:43</span></li><li>Attendre trop près de la zone de migration expose à des ventes massives (fat clips) <span class="ts">12:28</span></li></ul></div></div></details>
+  </article>
+  <article class="vid" id="v85_qG_F9X0w">
+    <header>
+      <p class="k">Vladify</p>
+      <h4><a href="https://www.youtube.com/watch?v=85-qG_F9X0w" rel="noopener">Full Memecoin Trading Guide for 2026</a></h4>
+      <p class="meta">17 min · vend : Axiom Pro, Discord &#x27;TrenchLab&#x27;</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v85_qG_F9X0w_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Vladify"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v85_qG_F9X0w_157.jpg" width="320" height="180" loading="lazy" alt="Configuration des filtres de protocole (Pump et Bonk uniquement)"><figcaption><span class="ts">02:37</span> Configuration des filtres de protocole (Pump et Bonk uniquement)</figcaption></figure><figure><img src="img/v85_qG_F9X0w_566.jpg" width="320" height="180" loading="lazy" alt="Interface des presets de trading et réglages MEV sur Axiom"><figcaption><span class="ts">09:26</span> Interface des presets de trading et réglages MEV sur Axiom</figcaption></figure><figure><img src="img/v85_qG_F9X0w_1025.jpg" width="320" height="180" loading="lazy" alt="Checklist complète en 7 points avant d&#x27;entrer sur un token"><figcaption><span class="ts">17:05</span> Checklist complète en 7 points avant d&#x27;entrer sur un token</figcaption></figure></div>
+    <p class="sum">Une stratégie de trading de memecoins basée sur l&#x27;analyse on-chain et le suivi de &#x27;smart wallets&#x27; via l&#x27;outil Axiom. L&#x27;approche privilégie la détection de narratifs viraux et l&#x27;évitement des tokens manipulés (bundles/rugs) en utilisant des filtres stricts sur les frais globaux et le comportement des détenteurs.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Un filtre anti faux volume : si les frais payés sont trop bas pour la market cap, ou si le graphique monte en escalier régulier, ce sont des bots.</p></div>
+      <div><p class="lab down">On jette</p><p>Tout le reste repose sur Axiom en direct et sur l’œil humain.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Utilisation d&#x27;Axiom Pro (onglet Pulse : New Pairs, Final Stretch, Migrated)</li><li>Filtre protocole : uniquement Pump.fun et Bonk</li><li>Filtre Market Cap : 7 000$ - 8 000$ min</li><li>Filtre Global Fees : 0.3 SOL (New Pairs) à 4 SOL (selon le segment)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Vérifier la présence de 1 à 2 &#x27;smart wallets&#x27; (KOLs ou portefeuilles rentables suivis) <span class="ts">10:54</span></li><li>Vérifier le ratio watchers/holders (doit être proche) <span class="ts">12:38</span></li><li>Vérifier que le pourcentage de tokens détenus par les &#x27;bundlers&#x27; diminue <span class="ts">14:00</span></li><li>Utiliser les boutons &#x27;Quick Buy&#x27; avec presets (0.3, 0.5, 1.0 SOL) <span class="ts">05:08</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Utilisation des ordres &#x27;Limit Sell&#x27; basés sur des paliers de Market Cap (ex: 100 000$) <span class="ts">10:35</span></li><li>Ventes partielles (10%, 25%, 50%, 100%) <span class="ts">10:39</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position : 0.2 à 1.0 SOL par trade</li><li>Désactiver le mode MEV pour les trades &lt; 0.7 SOL pour économiser les frais <span class="ts">09:30</span></li><li>Slippage : 25% en cas d&#x27;échec d&#x27;exécution <span class="ts">09:25</span></li><li>Ne jamais investir d&#x27;argent non perdable</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Exemple montré : 420$ transformés en ~544 000$ sur le token PENGUIN</li><li>Wallet suivi : +166 000$ de PnL réalisé</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Sur-filtrage (exclure trop de critères tue les opportunités)</li><li>Trading émotionnel (FOMO)</li><li>Ignorer les frais globaux (indicateur clé de volume organique)</li><li>Acheter des tokens &#x27;vampires&#x27; sans comprendre le narratif</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vT81MtiE3fsE">
+    <header>
+      <p class="k">insentos</p>
+      <h4><a href="https://www.youtube.com/watch?v=T81MtiE3fsE" rel="noopener">How to Trade Memecoins in 2026 | The Only Beginner Guide You Need</a></h4>
+      <p class="meta">12 min · vend : J7 Tracker, Fomo, Axiom</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vT81MtiE3fsE_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de insentos"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vT81MtiE3fsE_11.jpg" width="320" height="180" loading="lazy" alt="Roadmap du guide : achat, vente, risques et recherche de 100x"><figcaption><span class="ts">00:11</span> Roadmap du guide : achat, vente, risques et recherche de 100x</figcaption></figure><figure><img src="img/vT81MtiE3fsE_86.jpg" width="320" height="180" loading="lazy" alt="Interface Axiom avec colonnes New Pairs, Final Stretch et Migrated"><figcaption><span class="ts">01:26</span> Interface Axiom avec colonnes New Pairs, Final Stretch et Migrated</figcaption></figure><figure><img src="img/vT81MtiE3fsE_238.jpg" width="320" height="180" loading="lazy" alt="Paramètres de filtrage Axiom (volume, market cap, frais)"><figcaption><span class="ts">03:58</span> Paramètres de filtrage Axiom (volume, market cap, frais)</figcaption></figure></div>
+    <p class="sum">Le guide propose une approche structurée pour trader les memecoins en utilisant des outils de filtrage avancés comme Axiom et Fomo. La stratégie repose sur l&#x27;analyse des données on-chain, le filtrage rigoureux des nouveaux tokens pour éviter les rug pulls, et une gestion stricte du capital sans FOMO.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Des filtres chiffrés : Final Stretch au-dessus de 10 k$, Migrated au-dessus de 30 k$ avec plus de 0,5 SOL de frais. Et tenir un journal.</p></div>
+      <div><p class="lab down">On jette</p><p>Le reste est surtout un guide d’inscription aux outils, avec liens affiliés.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>J7 Tracker pour les narratifs</li><li>Fomo (fomo.fund) pour les tokens Trending, Most Held et Graduated</li><li>Axiom pour le filtrage : New Pairs (vol &gt; $50), Final Stretch (MC &gt; $10k), Migrated (MC &gt; $30k, frais &gt; $0.5)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Ne pas acheter par FOMO <span class="ts">05:30</span></li><li>Attendre d&#x27;avoir une thèse solide après observation du marché <span class="ts">10:54</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Aucune règle technique de sortie ou de prise de profit spécifiée dans les segments fournis</li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ne pas investir tout son capital dans un seul token</li><li>Journaliser chaque trade (montant, raison d&#x27;achat/vente, erreurs)</li><li>Capital de départ suggéré : $1000 <span class="ts">11:04</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Aucun résultat de trade spécifique montré, uniquement des exemples théoriques de gains potentiels</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Acheter aveuglément des nouveaux tokens (risque de rug pull)</li><li>Ignorer les &#x27;bundle rugs&#x27; (développeurs qui ne paient pas de frais)</li><li>Trader par FOMO sur des bougies vertes</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="ve_j1U90btqQ">
+    <header>
+      <p class="k">Monty</p>
+      <h4><a href="https://www.youtube.com/watch?v=e_j1U90btqQ" rel="noopener">Full Memecoin Trading Course (100% FREE)</a></h4>
+      <p class="meta">14 min · vend : Lien affilié Axiom pour réduction de frais et sécurité, Discord communautaire gratuit</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/ve_j1U90btqQ_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Monty"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/ve_j1U90btqQ_143.jpg" width="320" height="180" loading="lazy" alt="Paramètres des filtres Axiom pour New Pairs et Final Stretch"><figcaption><span class="ts">02:23</span> Paramètres des filtres Axiom pour New Pairs et Final Stretch</figcaption></figure><figure><img src="img/ve_j1U90btqQ_346.jpg" width="320" height="180" loading="lazy" alt="Checklist d&#x27;audit de sécurité (Mint, Freeze, LP, HoneyPot)"><figcaption><span class="ts">05:46</span> Checklist d&#x27;audit de sécurité (Mint, Freeze, LP, HoneyPot)</figcaption></figure><figure><img src="img/ve_j1U90btqQ_798.jpg" width="320" height="180" loading="lazy" alt="Les &#x27;Golden Rules&#x27; de sécurité pour les portefeuilles"><figcaption><span class="ts">13:18</span> Les &#x27;Golden Rules&#x27; de sécurité pour les portefeuilles</figcaption></figure></div>
+    <p class="sum">Ce cours enseigne une approche disciplinée du trading de memecoins sur Solana en utilisant l&#x27;outil Axiom. La stratégie repose sur une sélection rigoureuse via des filtres de sécurité, une gestion stricte du risque (10-15% par trade) et une protection absolue du portefeuille contre le phishing.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Les contrôles de base : mint et freeze révoqués, liquidité brûlée, pas de honeypot. Attendre un repli de 10 à 20 % plutôt que d’acheter la bougie verte.</p></div>
+      <div><p class="lab down">On jette</p><p>Risquer 10 à 15 % du capital par trade : beaucoup trop.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Utilisation de la plateforme Axiom (axiom.trade)</li><li>Filtres &#x27;New Pairs&#x27; et &#x27;Final Stretch&#x27;</li><li>Vérification des audits : Mint/Freeze Authority révoqués, LP brûlé, absence de HoneyPot</li><li>Analyse des top holders et détection des bundlers/insiders</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Éviter les pumps immédiats, privilégier les &#x27;Beta plays&#x27; <span class="ts">06:38</span></li><li>Attendre un repli de 10 à 20% avant d&#x27;entrer <span class="ts">08:53</span></li><li>Vérifier la distribution des holders pour éviter les bots <span class="ts">04:43</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Sorties échelonnées (laddered exits) <span class="ts">09:53</span></li><li>Objectif de prise de profit : 3x à 5x minimum pour conserver 67-80% du bag <span class="ts">09:35</span></li><li>Utilisation du Stop Loss intégré sur Axiom <span class="ts">10:01</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Risque de 10% à 15% du capital par trade <span class="ts">10:29</span></li><li>Utilisation d&#x27;un &#x27;burner wallet&#x27; pour le trading et d&#x27;un &#x27;hardware wallet&#x27; pour le stockage <span class="ts">13:24</span></li><li>Ne jamais investir plus que ce que l&#x27;on est prêt à perdre totalement <span class="ts">10:46</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Exemples de profits montrés : +$719.2, +$740.7, +$737.4 <span class="ts">04:49</span></li><li>Référence à des trades passés de 5x à 10x <span class="ts">00:22</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>FOMO et achat au sommet</li><li>Revenge trading (chasser ses pertes)</li><li>Donner sa seed phrase ou signer des transactions malveillantes <span class="ts">12:08</span></li><li>Utiliser le même wallet pour le trading et le stockage long terme</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vx_ftKnGzTho">
+    <header>
+      <p class="k">Sebastian Orellana</p>
+      <h4><a href="https://www.youtube.com/watch?v=x-ftKnGzTho" rel="noopener">These 2 Strategies Made Me $200,000 in 7 Days Trading Memecoins</a></h4>
+      <p class="meta">12 min · vend : Axiom, Pump.fun, Twitter/X</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vx_ftKnGzTho_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Sebastian Orellana"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vx_ftKnGzTho_26.jpg" width="320" height="180" loading="lazy" alt="Comparaison des deux méthodes : scalping vs swing"><figcaption><span class="ts">00:26</span> Comparaison des deux méthodes : scalping vs swing</figcaption></figure><figure><img src="img/vx_ftKnGzTho_129.jpg" width="320" height="180" loading="lazy" alt="Interface GMGN avec chart et données de trade"><figcaption><span class="ts">02:09</span> Interface GMGN avec chart et données de trade</figcaption></figure><figure><img src="img/vx_ftKnGzTho_720.jpg" width="320" height="180" loading="lazy" alt="Dashboard Axiom montrant les colonnes Pulse et les P&amp;L en temps réel"><figcaption><span class="ts">12:00</span> Dashboard Axiom montrant les colonnes Pulse et les P&amp;L en temps réel</figcaption></figure></div>
+    <p class="sum">Sebastian Orellana utilise deux stratégies distinctes : le scalping (trenching) pour accumuler de petits gains rapides sur des nouveaux tokens, et le &#x27;swing&#x27; (size &amp; hold) pour des positions à haute conviction basées sur des narratifs forts. Il insiste sur la nécessité de définir le type de trade avant l&#x27;entrée pour éviter de transformer un scalp en perte majeure.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Fixer le take profit, le stop et la durée AVANT d’entrer. Garder un coin plusieurs jours seulement s’il dépasse 6 M$.</p></div>
+      <div><p class="lab down">On jette</p><p>Le « 200 000 $ en 7 jours » du titre : impossible à vérifier.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>GMGN</li><li>Axiom (dashboard avec colonnes Pulse, Final Stretch, Migrated)</li><li>Pump.fun</li><li>FOMO</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Scalp : entrée précoce sur nouveaux tokens avec volume et wallets &#x27;smart money&#x27; <span class="ts">01:24</span></li><li>Swing : recherche approfondie (DD) sur le narratif, l&#x27;équipe et les KOLs, entrée sur tokens &gt; 6M$ market cap <span class="ts">06:51</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Scalp : prendre ses profits rapidement, ne pas &#x27;marier&#x27; le bag, couper si le momentum s&#x27;essouffle <span class="ts">01:47</span></li><li>Swing : horizon de plusieurs semaines basé sur la conviction et le plafond du narratif <span class="ts">11:30</span></li><li>Règle d&#x27;or : définir TP, SL et durée avant l&#x27;entrée <span class="ts">12:25</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Scalp : tailles de position réduites (2k$ - 5k$) <span class="ts">02:36</span></li><li>Swing : augmenter la taille (size up) uniquement en cas de forte conviction <span class="ts">06:46</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gain total : +200 000$ en 7 jours</li><li>Exemples : +99k$ (04/09), +83.7k$ (05/09), +47.8k$ (07/09)</li><li>Trade $Ponsan : +21.7k$ puis perte de 5k$ par erreur de gestion</li><li>Trade $ZZZ : +46k$ à 47k$ profit</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Transformer un scalp en hold par manque de discipline</li><li>FOMO à l&#x27;achat près du sommet</li><li>Croire qu&#x27;on peut prédire chaque mouvement (ne pas se prendre pour Dieu)</li></ul></div></div></details>
+  </article></section><section class="fam" id="f-buzz"><h3>Le buzz du moment</h3><p class="intro">3 vidéos. Trouver le thème viral (TikTok, tweets) avant les autres. Impossible à suivre gratuitement pour un bot.</p>
+  <article class="vid" id="v8whsRZCbCno">
+    <header>
+      <p class="k">Kilo</p>
+      <h4><a href="https://www.youtube.com/watch?v=8whsRZCbCno" rel="noopener">How I Made $15,268 Trading Memecoins On The Pumpfun App</a></h4>
+      <p class="meta">11 min · vend : Pump.fun, Serenity Discord, Padre Terminal</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v8whsRZCbCno_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Kilo"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v8whsRZCbCno_61.jpg" width="320" height="180" loading="lazy" alt="Interface Pump.fun Trenches avec colonnes New, Soon et Migrated"><figcaption><span class="ts">01:01</span> Interface Pump.fun Trenches avec colonnes New, Soon et Migrated</figcaption></figure><figure><img src="img/v8whsRZCbCno_457.jpg" width="320" height="180" loading="lazy" alt="Panneau de trade Padre montrant l&#x27;investissement, le retrait initial et le profit"><figcaption><span class="ts">07:37</span> Panneau de trade Padre montrant l&#x27;investissement, le retrait initial et le profit</figcaption></figure><figure><img src="img/v8whsRZCbCno_652.jpg" width="320" height="180" loading="lazy" alt="Classement des gains des callouts sur Pump.fun"><figcaption><span class="ts">10:52</span> Classement des gains des callouts sur Pump.fun</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur l&#x27;identification de memecoins viraux via les réseaux sociaux (TikTok/X) avec un fort potentiel narratif. L&#x27;auteur utilise la plateforme Pump.fun pour entrer tôt (market cap &lt; 10k$) et générer des revenus passifs via le programme de &#x27;callouts&#x27; de la plateforme.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Retirer sa mise de départ dès qu’on est en gain, et laisser tourner le reste.</p></div>
+      <div><p class="lab down">On jette</p><p>Le titre trompe : l’essentiel des 15 268 $ vient des récompenses de « calls » versées par pump.fun, pas du trading. Il montre aussi −233 $ sur MIM.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Pump.fun (onglets New, Soon, Migrated)</li><li>Recherche manuelle de clips viraux sur TikTok/Instagram (ex: IBEX)</li><li>Vérification de l&#x27;engagement sur X (recherche de mots-clés)</li><li>Suivi des callouts sur Padre Terminal</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrée basée sur la conviction narrative après vérification de la viralité sociale <span class="ts">01:48</span></li><li>Entrée précoce à faible capitalisation (ex: 5k$ - 10k$ MC) [01:36, 09:37]</li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Retrait de l&#x27;investissement initial (de-risking) dès que le profit est atteint <span class="ts">07:29</span></li><li>Prise de profit agressive pour les petits comptes (&lt; 1000$) <span class="ts">09:00</span></li><li>Laisser courir le reste du bag sans risque <span class="ts">07:44</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Gestion différenciée : les gros comptes peuvent tolérer un &#x27;round-trip&#x27; (retour à zéro), les petits comptes doivent sécuriser leurs profits immédiatement [08:28, 08:54]</li><li>Pas de stop-loss fixe mentionné, gestion basée sur la conviction</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gains totaux callouts : 15 515$ <span class="ts">00:01</span></li><li>Trade IBEX : +109.8% (1.46k$ profit) <span class="ts">07:37</span></li><li>Perte sur MIM : -233.25$ <span class="ts">00:32</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne jamais copier aveuglément les callouts sans recherche personnelle</li><li>Ne pas attendre la phase d&#x27;euphorie (BTC &gt; 87k$) pour entrer</li><li>Ne pas surestimer le potentiel de chaque coin (tous ne feront pas 200M$)</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vsnLPN_KKHrg">
+    <header>
+      <p class="k">Orangie</p>
+      <h4><a href="https://www.youtube.com/watch?v=snLPN-KKHrg" rel="noopener">Beginners Guide To Memecoin Trading in 2026 (FREE COURSE)</a></h4>
+      <p class="meta">22 min · vend : Plateforme Fomo</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vsnLPN_KKHrg_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Orangie"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vsnLPN_KKHrg_53.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord montrant un gain de +315,822% sur le token POND"><figcaption><span class="ts">00:53</span> Tableau de bord montrant un gain de +315,822% sur le token POND</figcaption></figure><figure><img src="img/vsnLPN_KKHrg_574.jpg" width="320" height="180" loading="lazy" alt="Audit DEXScreener des top holders et profits des KOLs"><figcaption><span class="ts">09:34</span> Audit DEXScreener des top holders et profits des KOLs</figcaption></figure><figure><img src="img/vsnLPN_KKHrg_851.jpg" width="320" height="180" loading="lazy" alt="Graphique macro d&#x27;un memecoin viral (LABUBU) montrant le cycle complet"><figcaption><span class="ts">14:11</span> Graphique macro d&#x27;un memecoin viral (LABUBU) montrant le cycle complet</figcaption></figure></div>
+    <p class="sum">Orangie présente une stratégie de trading de memecoins basée sur le suivi de &#x27;smart money&#x27; et de narratifs viraux via la plateforme Fomo. La méthode consiste à identifier des catalyseurs sociaux (tweets de leaders, changements de photo de profil, tendances TikTok) et à copier les mouvements des traders les plus performants tout en évitant le trading émotionnel.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Sortir quand l’attention retombe, même si le prix tient encore.</p></div>
+      <div><p class="lab down">On jette</p><p>Les signaux sociaux (tweet d’un patron, changement de photo de profil) : il faut être sur X en permanence. Perte montrée : −3 225 $.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Plateforme Fomo (onglets Bonding, Graduated, Trending)</li><li>Suivi de KOLs et traders performants sur X (ex: samisa_btc, Chippyholder, logjam)</li><li>DEXScreener pour vérifier les contrats et les clusters de portefeuilles</li><li>Google Lens pour évaluer la viralité des images de memes</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrée immédiate lors d&#x27;un catalyseur social fort (ex: tweet d&#x27;un CEO) <span class="ts">11:23</span></li><li>Copie des trades des leaders identifiés sur le leaderboard Fomo <span class="ts">08:26</span></li><li>Achat de tokens en phase de &#x27;Bonding&#x27; avec momentum social <span class="ts">14:55</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Sortie dès que l&#x27;attention médiatique décline ou que le catalyseur expire <span class="ts">08:00</span></li><li>Prise de profit partielle lors de multiples rapides (ex: $250 vers $2351) <span class="ts">04:21</span></li><li>Vente immédiate si le narratif est invalidé (ex: retour à l&#x27;ancienne photo de profil) <span class="ts">12:08</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position recommandée : &#x27;jouer petit&#x27; pour les débutants <span class="ts">22:00</span></li><li>Exemple de gestion : allocation de 50% du capital sur un trade spéculatif <span class="ts">15:11</span></li><li>Avertissement contre les groupes payants (&#x27;insider groups&#x27;) et le copy-trading aveugle <span class="ts">19:36</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gain de +$94,746 sur POND (entrée $30) <span class="ts">00:52</span></li><li>Gain de +$86,075 sur MOLT (entrée $71k) <span class="ts">04:10</span></li><li>Gain de +$5,801 sur Jimethy (entrée $61) <span class="ts">06:25</span></li><li>Perte de -$3,225 sur ANSEM <span class="ts">03:01</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas prendre de profits et subir un &#x27;round-trip&#x27; (retour au prix d&#x27;achat) <span class="ts">01:55</span></li><li>Trading émotionnel (FOMO) sans recherche préalable <span class="ts">19:18</span></li><li>Ignorer les avertissements de &#x27;scam&#x27; ou de &#x27;faible liquidité&#x27; sur les plateformes <span class="ts">13:40</span></li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vGvLwL64zXn4">
+    <header>
+      <p class="k">Bez Trades</p>
+      <h4><a href="https://www.youtube.com/watch?v=GvLwL64zXn4" rel="noopener">The 6 Best Memecoin Trading Strategies Explained In 17 Minutes</a></h4>
+      <p class="meta">17 min · vend : Axiom Pro, Chaîne YouTube Bez Trades</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vGvLwL64zXn4_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Bez Trades"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vGvLwL64zXn4_459.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord Cielo montrant les performances du trader eurs.sol"><figcaption><span class="ts">07:39</span> Tableau de bord Cielo montrant les performances du trader eurs.sol</figcaption></figure><figure><img src="img/vGvLwL64zXn4_760.jpg" width="320" height="180" loading="lazy" alt="Détails de transaction sur Solscan avec indicateur de déploiement passé"><figcaption><span class="ts">12:40</span> Détails de transaction sur Solscan avec indicateur de déploiement passé</figcaption></figure><figure><img src="img/vGvLwL64zXn4_851.jpg" width="320" height="180" loading="lazy" alt="Recherche TikTok utilisée pour valider le narratif viral du token $ROGER"><figcaption><span class="ts">14:11</span> Recherche TikTok utilisée pour valider le narratif viral du token $ROGER</figcaption></figure></div>
+    <p class="sum">Cette stratégie repose sur l&#x27;identification de narratifs viraux via les réseaux sociaux (TikTok/X) et l&#x27;utilisation d&#x27;outils de tracking pour repérer des tokens à fort potentiel avant leur migration. Le trader combine l&#x27;analyse on-chain des portefeuilles des développeurs avec une exécution rapide pour capturer des mouvements de prix massifs.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Vérifier l’historique du wallet du créateur avant d’acheter.</p></div>
+      <div><p class="lab down">On jette</p><p>10 à 16 heures d’écran par jour, 0,5 à 1 SOL par trade.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Axiom Pro (onglets New Pairs, Migrated, Final Stretch)</li><li>Analyse des portefeuilles de développeurs (historique de déploiement)</li><li>Recherche de tendances virales sur TikTok et Twitter</li><li>Cielo pour le suivi des &#x27;Smart Money&#x27;</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrée très précoce, avant la migration <span class="ts">14:36</span></li><li>Vérification du portefeuille de financement du développeur (éviter les liens avec des rug-pulls passés) <span class="ts">12:50</span></li><li>Validation du narratif viral (ex: animal décédé, post massif sur les réseaux) <span class="ts">14:16</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Vente lors du pic de hype à mesure que la capitalisation augmente (ex: viser 5M$+) <span class="ts">14:45</span></li><li>Prise de profit fréquente plutôt que détention longue durée <span class="ts">08:06</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position initiale faible (0.5 à 1 SOL par trade) <span class="ts">15:52</span></li><li>Stratégie basée sur le volume de trades : beaucoup de petites pertes compensées par un seul gros gain <span class="ts">16:02</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>eurs.sol : 634 270$ P&amp;L (2 634% ROI)</li><li>$ROGER : 130 991$ P&amp;L</li><li>$LORE : 146 315$ P&amp;L (gain personnel de 15 SOL sur un scalp)</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Nécessite une présence devant l&#x27;écran de 10 à 16 heures par jour <span class="ts">08:19</span></li><li>Risque de &#x27;bundling&#x27; par les développeurs</li><li>Ne pas copier aveuglément les influenceurs, le trading est personnel <span class="ts">16:53</span></li></ul></div></div></details>
+  </article></section><section class="fam" id="f-copie"><h3>Copier des wallets</h3><p class="intro">4 vidéos. Le test en direct perd, et les études trouvées en ligne aussi.</p>
+  <article class="vid" id="vStO3I_A511o">
+    <header>
+      <p class="k">Scape</p>
+      <h4><a href="https://www.youtube.com/watch?v=StO3I-A511o" rel="noopener">Comment Repérer les Traders qui Gagnent Vraiment ?</a></h4>
+      <p class="meta">11 min · vend : Stalk Market, Abonnement mensuel : 78 €, Abonnement annuel : 349 €</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vStO3I_A511o_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Scape"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vStO3I_A511o_54.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord de performance du copy trading avec PnL réalisé et positions actives"><figcaption><span class="ts">00:54</span> Tableau de bord de performance du copy trading avec PnL réalisé et positions actives</figcaption></figure><figure><img src="img/vStO3I_A511o_275.jpg" width="320" height="180" loading="lazy" alt="Base de données des 185 wallets suivis avec filtres de performance"><figcaption><span class="ts">04:35</span> Base de données des 185 wallets suivis avec filtres de performance</figcaption></figure><figure><img src="img/vStO3I_A511o_558.jpg" width="320" height="180" loading="lazy" alt="Menu de configuration du copy trading (ratio, gestion des positions, stop-loss)"><figcaption><span class="ts">09:18</span> Menu de configuration du copy trading (ratio, gestion des positions, stop-loss)</figcaption></figure></div>
+    <p class="sum">La stratégie consiste à utiliser l&#x27;outil Stalk Market pour identifier et copier automatiquement les positions de traders rentables sur la plateforme Hyperliquid. L&#x27;approche repose sur le filtrage rigoureux de portefeuilles ayant un historique prouvé, une gestion des risques automatisée et l&#x27;évitement des memecoins à faible liquidité.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Juger un trader sur la durée : gros PnL, note au-dessus de 7/10, perte maximum par jour.</p></div>
+      <div><p class="lab down">On jette</p><p>C’est de la copie de perps sur Hyperliquid, pas de memecoins : il les déconseille même sur DEX. Stalk Market coûte 78 €/mois. Son résultat : +392 $ en 2 semaines.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Utilisation du scanner Stalk Market sur Hyperliquid</li><li>Filtres : PnL &gt; $200,000, Equity &gt; $10,000, Note &gt; 7/10</li><li>Analyse de la courbe d&#x27;équité (doit être progressive, sans drawdown massif)</li><li>Exclusion des Market Makers et des portefeuilles avec moins d&#x27;une semaine d&#x27;historique</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Copie automatique via API <span class="ts">03:06</span></li><li>Ratio de copie réglé à 1.0 ou 0.5 <span class="ts">09:20</span></li><li>Désactivation de l&#x27;option &#x27;Copier ses positions déjà ouvertes&#x27; pour éviter les entrées tardives <span class="ts">09:37</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Réplication automatique des ordres de vente ou de réduction de position du trader copié <span class="ts">05:21</span></li><li>Arrêt manuel via bouton &#x27;Tout mettre en pause&#x27; <span class="ts">10:04</span></li><li>Stop-loss quotidien automatique paramétrable <span class="ts">09:47</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ratio de copie proportionnel au capital</li><li>Définition d&#x27;une &#x27;Perte max du jour&#x27; <span class="ts">09:47</span></li><li>Éviter les memecoins à faible liquidité pour contrer le risque de manipulation (farming de copy traders) <span class="ts">01:38</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>PnL réalisé du speaker : +$392.71 en 2 semaines <span class="ts">00:54</span></li><li>Exemple de wallet suivi : +$153,982.82 de PnL net, 89% de win rate <span class="ts">05:30</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Copier des traders avec un historique trop court (moins d&#x27;une semaine)</li><li>Copier des Market Makers (stratégies HFT non adaptées au copy trading)</li><li>Copier des positions déjà ouvertes (risque d&#x27;entrée sur un top)</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vepPxiMqKO_Y">
+    <header>
+      <p class="k">gravy</p>
+      <h4><a href="https://www.youtube.com/watch?v=epPxiMqKO-Y" rel="noopener">How I Find Profitable Memecoin Wallets and Copytrade Them (Full Guide)</a></h4>
+      <p class="meta">9 min · vend : TradeWiz, GMGN</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vepPxiMqKO_Y_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de gravy"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vepPxiMqKO_Y_361.jpg" width="320" height="180" loading="lazy" alt="Configuration des filtres anti-farm et limites d&#x27;achat dans TradeWiz"><figcaption><span class="ts">06:01</span> Configuration des filtres anti-farm et limites d&#x27;achat dans TradeWiz</figcaption></figure><figure><img src="img/vepPxiMqKO_Y_504.jpg" width="320" height="180" loading="lazy" alt="Configuration de l&#x27;échelle de prise de profit (TP ladder)"><figcaption><span class="ts">08:24</span> Configuration de l&#x27;échelle de prise de profit (TP ladder)</figcaption></figure><figure><img src="img/vepPxiMqKO_Y_527.jpg" width="320" height="180" loading="lazy" alt="Configuration du stop-loss à -50%"><figcaption><span class="ts">08:47</span> Configuration du stop-loss à -50%</figcaption></figure></div>
+    <p class="sum">L&#x27;auteur utilise une stratégie de copy-trading automatisée via le bot TradeWiz pour répliquer les transactions de portefeuilles rentables. Il applique des filtres stricts sur la capitalisation boursière et l&#x27;âge du token, tout en utilisant une échelle de prise de profit fixe et un stop-loss automatique pour gérer les risques.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Son échelle de vente : à +50 % il vend 30 %, à +100 % encore 40 %, à +150 % tout le reste. Stop à −50 %.</p></div>
+      <div><p class="lab down">On jette</p><p>Copier des wallets avec le bot payant TradeWiz.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Utilisation de GMGN pour identifier des portefeuilles rentables</li><li>Filtre Market Cap : 20K$ à 500K$</li><li>Filtre âge du token : au moins 1 minute</li><li>Filtre anti-farm : achat minimum de 40$</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Montant fixe par trade : 0.01 ETH (~20$)</li><li>Max buy filter : 0.8 ETH (~1000$)</li><li>First buy only : activé <span class="ts">04:46</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>TP 1 : +50% hausse, vente de 30% <span class="ts">08:15</span></li><li>TP 2 : +100% hausse, vente de 40% <span class="ts">08:24</span></li><li>TP 3 : +150% hausse, vente de 100% <span class="ts">08:35</span></li><li>Stop Loss : -50% baisse, vente de 100% <span class="ts">08:43</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Taille de position fixe : 0.01 ETH</li><li>Stop loss automatique à -50% pour éviter les rug pulls</li><li>Limite de 1 token par 8 heures par portefeuille copié</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Portefeuille cible montré avec 42.86% de win rate</li><li>Profit réalisé total de +5.7 ETH</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas filtrer les petits achats (risque d&#x27;être &#x27;farmé&#x27; par des bots)</li><li>Trader des tokens trop récents sans filtre d&#x27;âge</li><li>Ignorer le stop loss sur des memecoins volatils</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vsJy0I1Le6kI">
+    <header>
+      <p class="k">CryptMe</p>
+      <h4><a href="https://www.youtube.com/watch?v=sJy0I1Le6kI" rel="noopener">Why Win Rate Doesn&#x27;t Matter in Copy Trading (How to Find Winning Wallets)</a></h4>
+      <p class="meta">13 min · vend : TradeWiz, Groupe Telegram de discussion de la chaîne</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vsJy0I1Le6kI_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de CryptMe"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vsJy0I1Le6kI_92.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord GMGN avec calendrier de P&amp;L et win rate"><figcaption><span class="ts">01:32</span> Tableau de bord GMGN avec calendrier de P&amp;L et win rate</figcaption></figure><figure><img src="img/vsJy0I1Le6kI_567.jpg" width="320" height="180" loading="lazy" alt="Paramètres de configuration du bot TradeWiz (Buy amount, Slippage, Max MC)"><figcaption><span class="ts">09:27</span> Paramètres de configuration du bot TradeWiz (Buy amount, Slippage, Max MC)</figcaption></figure><figure><img src="img/vsJy0I1Le6kI_724.jpg" width="320" height="180" loading="lazy" alt="Filtres Smart Money utilisés pour trouver des portefeuilles rentables"><figcaption><span class="ts">12:04</span> Filtres Smart Money utilisés pour trouver des portefeuilles rentables</figcaption></figure></div>
+    <p class="sum">La stratégie consiste à copier des portefeuilles rentables (&#x27;Smart Money&#x27;) sur Solana en ignorant leur taux de réussite global pour se concentrer sur leur capacité à réaliser des gains sur des tokens à faible capitalisation. L&#x27;auteur utilise des outils d&#x27;analyse on-chain pour filtrer ces portefeuilles et automatise l&#x27;exécution via un bot de copy-trading.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Le taux de réussite seul ne veut rien dire : regarder le nombre de tokens tradés (200 ou plus) et la régularité du gain.</p></div>
+      <div><p class="lab down">On jette</p><p>Copier des entrées à 5-10 k$ de market cap avec 2 secondes de retard.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>GMGN.ai pour trier les transactions par âge et vérifier l&#x27;historique</li><li>TradeWiz.ai section &#x27;Smart Money&#x27; avec filtres : 30d PNL Max $50k, 30d Winrate &gt;50%, 30d Tokens Min 200</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Copier des portefeuilles avec des achats de 90$ à 150$ <span class="ts">02:13</span></li><li>Cibler des entrées à faible market cap (5k$ - 10k$) <span class="ts">03:02</span></li><li>Exécution automatique via bot avec un délai de 2 secondes <span class="ts">04:29</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Vente proportionnelle au portefeuille copié (Copy Sells) <span class="ts">10:24</span></li><li>Prise de profit échelonnée : premier sell à 70%-100% de gain, puis 300%-700% <span class="ts">06:27</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Montant par trade : 0.05 SOL <span class="ts">09:53</span></li><li>Slippage réglé à 30% <span class="ts">10:07</span></li><li>Éviter les portefeuilles avec des achats &gt; 500$ pour ne pas impacter le P&amp;L <span class="ts">02:20</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Exemples de portefeuilles montrés : 28.76% win rate avec +5.84% P&amp;L <span class="ts">00:03</span></li><li>Portefeuille avec 28.52% win rate et +10,303$ de profit réalisé <span class="ts">02:07</span></li><li>Exemple de perte sur test : -0.1 SOL <span class="ts">09:12</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas configurer correctement le slippage (entraîne des échecs de transaction) <span class="ts">11:15</span></li><li>Croire aveuglément aux chiffres sans backtester manuellement les trades passés <span class="ts">12:51</span></li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vIfMp8RIja2I">
+    <header>
+      <p class="k">Vladify</p>
+      <h4><a href="https://www.youtube.com/watch?v=IfMp8RIja2I" rel="noopener">Copy Trading vs Manual Trading Memecoins - Which Made Me More Money?</a></h4>
+      <p class="meta">10 min · vend : Axiom Pro, Trojan Bot</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vIfMp8RIja2I_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Vladify"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vIfMp8RIja2I_43.jpg" width="320" height="180" loading="lazy" alt="Interface Axiom Pro montrant les performances des KOLs"><figcaption><span class="ts">00:43</span> Interface Axiom Pro montrant les performances des KOLs</figcaption></figure><figure><img src="img/vIfMp8RIja2I_251.jpg" width="320" height="180" loading="lazy" alt="Paramètres du bot Trojan (gaz, slippage, auto-sell)"><figcaption><span class="ts">04:11</span> Paramètres du bot Trojan (gaz, slippage, auto-sell)</figcaption></figure><figure><img src="img/vIfMp8RIja2I_634.jpg" width="320" height="180" loading="lazy" alt="Bilan final après 1h montrant la perte de 0.6 SOL"><figcaption><span class="ts">10:34</span> Bilan final après 1h montrant la perte de 0.6 SOL</figcaption></figure></div>
+    <p class="sum">L&#x27;auteur compare le copy-trading automatisé via bot Telegram (Trojan) au trading manuel sur Axiom Pro pendant une heure. Il démontre que le copy-trading est souvent perdant à cause du délai d&#x27;exécution et des manipulations des &#x27;KOLs&#x27; qui utilisent des portefeuilles cachés.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Le seul test en direct : 1 heure de copy-trading = −0,6 SOL. Le trade manuel fait mieux.</p></div>
+      <div><p class="lab down">On jette</p><p>Croire les PnL affichés des KOL : beaucoup utilisent des wallets cachés.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Axiom Pro (onglet KOL/Global pour suivre les traders)</li><li>Filtrage des portefeuilles : éviter les bundlers/insiders via icônes</li><li>Recherche de portefeuilles avec PnL historique positif (ex: +$400k)</li><li>Analyse des frais globaux (éviter si trop bas par rapport à la market cap)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Copy-trading : entrée automatique dès que le portefeuille suivi achète <span class="ts">03:58</span></li><li>Manuel : achat sur momentum ou hype sur Pump.fun <span class="ts">06:19</span></li><li>Frais de gaz : 0.0003 SOL (achat) / 0.00025 SOL (vente) <span class="ts">04:23</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Copy-trading : vente automatique quand le portefeuille suivi vend <span class="ts">04:35</span></li><li>Manuel : vente manuelle dès que l&#x27;action stagne ou montre des signaux rouges <span class="ts">06:57</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Max buy amount : 0.25 SOL par trade <span class="ts">04:44</span></li><li>Slippage : 15% <span class="ts">04:32</span></li><li>Ne jamais investir plus que ce que l&#x27;on peut se permettre de perdre</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Copy-trading (1h) : -0.6 SOL de perte totale <span class="ts">10:34</span></li><li>Trade manuel PumpFun : +49.02$ (+114.54%) <span class="ts">08:37</span></li><li>Trade manuel PILL : -30.66$ <span class="ts">08:04</span></li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Faire confiance aux PnL affichés des KOLs (souvent manipulés via portefeuilles cachés)</li><li>Chasser les dips sur des coins à faible capitalisation sans volume réel</li><li>Utiliser des bots de phishing (utiliser uniquement le lien officiel)</li></ul></div></div></details>
+  </article></section><section class="fam" id="f-risque"><h3>Gestion du risque et erreurs</h3><p class="intro">5 vidéos. Ceux qui racontent leurs pertes. Ce sont les règles les plus utiles pour un bot.</p>
+  <article class="vid" id="v5_EiKM7T11k">
+    <header>
+      <p class="k">James Wang</p>
+      <h4><a href="https://www.youtube.com/watch?v=5_EiKM7T11k" rel="noopener">7 Years Of Memecoin Trading Knowledge In 9 Minutes</a></h4>
+      <p class="meta">9 min · vend : Fortune Collective / Inner Circle</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v5_EiKM7T11k_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de James Wang"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v5_EiKM7T11k_104.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord de performance affichant des profits en millions de dollars"><figcaption><span class="ts">01:44</span> Tableau de bord de performance affichant des profits en millions de dollars</figcaption></figure><figure><img src="img/v5_EiKM7T11k_276.jpg" width="320" height="180" loading="lazy" alt="Graphique DEX Screener montrant la perte de 650 000 $ sur $MUMU"><figcaption><span class="ts">04:36</span> Graphique DEX Screener montrant la perte de 650 000 $ sur $MUMU</figcaption></figure><figure><img src="img/v5_EiKM7T11k_552.jpg" width="320" height="180" loading="lazy" alt="Liste des points essentiels pour le journal de trading"><figcaption><span class="ts">09:12</span> Liste des points essentiels pour le journal de trading</figcaption></figure></div>
+    <p class="sum">James Wang présente une approche disciplinée du trading de memecoins basée sur la gestion stricte des risques, la psychologie et la tenue d&#x27;un journal de trading. La stratégie repose sur la réduction de la taille des positions en cas de perte, la prise de profit systématique et l&#x27;élimination des biais émotionnels.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>S’arrêter après 2 trades perdants dans la journée, réduire la taille de 50 % en période de pertes, viser un gain 2 fois plus grand que la perte, tenir un journal.</p></div>
+      <div><p class="lab down">On jette</p><p>Rien à jeter. Mais lui-même a perdu 650 000 $ sur MUMU, et 9 M$ après un gain de 11 M$.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Groupes alpha privés (non spécifiés)</li><li>DEX Screener (pour analyse technique)</li><li>CoinMarketCap (pour suivi de prix)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Trading basé sur une thèse claire et une confluence de facteurs <span class="ts">04:25</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Couper rapidement si la thèse est invalidée <span class="ts">02:01</span></li><li>Dé-risquer en retirant la mise initiale après un mouvement significatif <span class="ts">05:51</span></li><li>Déplacer les profits vers des stablecoins et des coffres-forts <span class="ts">05:51</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ratio risque/récompense de 2:1</li><li>Limite de 2 trades perdants par jour avant arrêt total <span class="ts">06:30</span></li><li>Réduction de la taille de position de 50% en cas de drawdown <span class="ts">06:46</span></li><li>Réduire la taille si peur ressentie avant l&#x27;entrée <span class="ts">01:18</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gains totaux montrés : jusqu&#x27;à 72 812 496 $</li><li>Exemples : +95% sur $MELANIA (5,4M $), +174% sur $KEYCAT (1,8M $), +1042% sur $ASTEROID (4,8M $)</li><li>Pertes : -650 000 $ sur $MUMU, perte historique de 9M $ après un gain de 11M $</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Être émotionnellement marié à une position</li><li>Vouloir se sentir intelligent (couper les gagnants trop tôt, laisser courir les perdants)</li><li>Ne pas tenir de journal de trading</li><li>Partager ses activités de trading avec ses proches</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vSuiC6c6H_OM">
+    <header>
+      <p class="k">Orangie</p>
+      <h4><a href="https://www.youtube.com/watch?v=SuiC6c6H_OM" rel="noopener">Avoid These Mistakes While Trading Memecoins</a></h4>
+      <p class="meta">19 min · vend : Plateforme FOMO, Chaîne YouTube Orangie Web3, Discord privé</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vSuiC6c6H_OM_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Orangie"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vSuiC6c6H_OM_283.jpg" width="320" height="180" loading="lazy" alt="Tableau de bord montrant la perte de $42k sur le trade Grass"><figcaption><span class="ts">04:43</span> Tableau de bord montrant la perte de $42k sur le trade Grass</figcaption></figure><figure><img src="img/vSuiC6c6H_OM_572.jpg" width="320" height="180" loading="lazy" alt="Interface de l&#x27;outil Axion avec le flux Pulse"><figcaption><span class="ts">09:32</span> Interface de l&#x27;outil Axion avec le flux Pulse</figcaption></figure><figure><img src="img/vSuiC6c6H_OM_720.jpg" width="320" height="180" loading="lazy" alt="Dashboard P&amp;L montrant une série de trades perdants récents"><figcaption><span class="ts">12:00</span> Dashboard P&amp;L montrant une série de trades perdants récents</figcaption></figure></div>
+    <p class="sum">L&#x27;auteur analyse ses erreurs de trading, principalement dues au FOMO et au copy-trading aveugle, soulignant l&#x27;importance cruciale de prendre des profits systématiquement. Il prône le développement d&#x27;une thèse personnelle plutôt que de suivre les mouvements des autres pour éviter de forcer des trades perdants.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Prendre des profits pendant la montée, et rester en cash quand il n’y a rien de clair.</p></div>
+      <div><p class="lab down">On jette</p><p>Copier les convictions des autres : Grass, −42 278 $.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>FOMO.tools (Trending)</li><li>Axion (Pulse feed)</li><li>Suivi de portefeuilles (wallet tracking)</li><li>Groupes alpha (Pastel, Prosperity)</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Attendre un repli (dip) <span class="ts">02:02</span></li><li>Éviter le FOMO basé sur les alertes de groupes <span class="ts">11:45</span></li><li>Avoir sa propre thèse avant d&#x27;entrer <span class="ts">15:12</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Prendre des profits progressivement lors de la montée <span class="ts">04:54</span></li><li>Vendre par paliers (clips) lors de la baisse <span class="ts">08:58</span></li><li>Toujours vendre pour réaliser ses gains <span class="ts">13:17</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ne pas forcer les trades s&#x27;il n&#x27;y a pas d&#x27;opportunité claire <span class="ts">10:37</span></li><li>Accepter de rester en cash (sit on your hands) <span class="ts">13:08</span></li><li>Ne pas copier aveuglément les autres traders <span class="ts">16:47</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Pertes : Grass (-$42,278), PTKR (-$3,005), SQZ (-$2,812), ZKVENICE (-$335), DrippyPigeon (-$395)</li><li>Gains : Microhood (+$238), Exam (+$1,790)</li><li>Positions montrées : Querty (+$2.2M), Point Farm Capital (+$8.8M)</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Ne pas prendre de profits sur la montée</li><li>Forcer des trades par ennui ou impatience</li><li>Copier les convictions des autres sans recherche personnelle</li><li>Ne pas vendre à temps (blindness)</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vZox1ftaMEeo">
+    <header>
+      <p class="k">insentos</p>
+      <h4><a href="https://www.youtube.com/watch?v=Zox1ftaMEeo" rel="noopener">I Lost $750,000 in One Month Trading memecoins (Learn From My Mistakes)</a></h4>
+      <p class="meta">16 min · vend : fomo.tools, REF insentos</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vZox1ftaMEeo_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de insentos"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vZox1ftaMEeo_7.jpg" width="320" height="180" loading="lazy" alt="Liste des tokens tradés et leurs performances en pourcentage"><figcaption><span class="ts">00:07</span> Liste des tokens tradés et leurs performances en pourcentage</figcaption></figure><figure><img src="img/vZox1ftaMEeo_528.jpg" width="320" height="180" loading="lazy" alt="Schéma manuscrit des 4 erreurs majeures : cupidité, discipline, attachement aux bags, surexposition"><figcaption><span class="ts">08:48</span> Schéma manuscrit des 4 erreurs majeures : cupidité, discipline, attachement aux bags, surexposition</figcaption></figure><figure><img src="img/vZox1ftaMEeo_962.jpg" width="320" height="180" loading="lazy" alt="Graphique du portefeuille montrant le pic à 1,5M$ et la chute brutale"><figcaption><span class="ts">16:02</span> Graphique du portefeuille montrant le pic à 1,5M$ et la chute brutale</figcaption></figure></div>
+    <p class="sum">L&#x27;auteur partage son expérience après avoir perdu 750 000 $ en un mois sur les memecoins. Il prône une discipline stricte, la prise de profit systématique, le maintien d&#x27;une large part de capital en stablecoins et l&#x27;arrêt immédiat du trading en cas de perte pour éviter le &#x27;revenge trading&#x27;.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Faire une pause après une grosse perte, garder une grosse part en stablecoins, réduire la taille après une perte.</p></div>
+      <div><p class="lab down">On jette</p><p>De 1,5 M$ à 3 997 $ en un mois : un gros gain ne protège de rien.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Quand il vend</p><ul><li>Toujours prendre ses profits selon un objectif fixé à l&#x27;avance <span class="ts">02:35</span></li><li>Vendre dès que l&#x27;objectif de prix est atteint <span class="ts">05:40</span></li><li>Ne pas conserver les memecoins sur le long terme (entrer et sortir rapidement) <span class="ts">07:13</span></li><li>Verrouiller ses gains en stablecoins <span class="ts">15:03</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Rester &#x27;cash heavy&#x27; (privilégier les stablecoins comme USDC plutôt que d&#x27;être investi à 100%) <span class="ts">09:25</span></li><li>Réduire la taille des positions après une perte pour revenir aux fondamentaux <span class="ts">13:23</span></li><li>Ne pas prendre de risques excessifs <span class="ts">13:43</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Perte de 750 000 $ en un mois</li><li>Pic de portefeuille à 1 500 000 $</li><li>Solde tombé à 3 997,74 $ après les pertes</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Cupidité (vouloir toujours plus)</li><li>Manque de discipline (ne pas vendre au prix cible)</li><li>S&#x27;attacher émotionnellement à ses positions (&#x27;marrying bags&#x27;)</li><li>Surexposition au marché (trop de capital investi)</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="vrD0P7MfuhLc">
+    <header>
+      <p class="k">gravy</p>
+      <h4><a href="https://www.youtube.com/watch?v=rD0P7MfuhLc" rel="noopener">If You Are Losing Money Trading Memecoins, Watch This Video</a></h4>
+      <p class="meta">15 min · vend : Fomo.tools, GMGN.AI, Axiom, Discord PF Trenches</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/vrD0P7MfuhLc_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de gravy"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/vrD0P7MfuhLc_43.jpg" width="320" height="180" loading="lazy" alt="Historique du compte Fomo montrant la volatilité et les pertes"><figcaption><span class="ts">00:43</span> Historique du compte Fomo montrant la volatilité et les pertes</figcaption></figure><figure><img src="img/vrD0P7MfuhLc_81.jpg" width="320" height="180" loading="lazy" alt="Graphique du token Duke illustrant les &#x27;size plays&#x27; et le volume"><figcaption><span class="ts">01:21</span> Graphique du token Duke illustrant les &#x27;size plays&#x27; et le volume</figcaption></figure><figure><img src="img/vrD0P7MfuhLc_620.jpg" width="320" height="180" loading="lazy" alt="Analyse technique sur Pistachio montrant le support et la résistance"><figcaption><span class="ts">10:20</span> Analyse technique sur Pistachio montrant le support et la résistance</figcaption></figure></div>
+    <p class="sum">Le créateur partage ses leçons après avoir perdu une grande partie de son capital en trading de memecoins. Il prône une gestion stricte du risque, l&#x27;interdiction du &#x27;full port&#x27; (tout miser) et l&#x27;utilisation de l&#x27;analyse technique simple (support/résistance) pour sortir des positions avant qu&#x27;elles ne s&#x27;effondrent.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Vendre 100 % si le support casse, et jamais plus de 50 % du capital sur un seul trade.</p></div>
+      <div><p class="lab down">On jette</p><p>Il a quand même perdu 6 000 $ dans le mois.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Observation des gros volumes (size plays)</li><li>Suivi des portefeuilles via Fomo.tools</li><li>Utilisation de GMGN.AI et Axiom pour le tracking</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Entrée sur cassure de résistance <span class="ts">10:12</span></li><li>Entrée sur maintien de support <span class="ts">10:16</span></li><li>Observation de phases de consolidation avec ralentissement du volume <span class="ts">03:02</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Prendre des profits systématiquement lors de la montée <span class="ts">07:22</span></li><li>Vente totale (100%) si cassure du support clé <span class="ts">10:20</span></li><li>Vendre dès que le support est rompu pour éviter de tout perdre <span class="ts">14:15</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Ne jamais miser plus de 50% du portefeuille sur un seul trade</li><li>Interdiction formelle du &#x27;full port&#x27;</li><li>Arrêt immédiat du trading en cas de &#x27;revenge trading&#x27;</li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Perte de 6 000 $ en un mois</li><li>Trade Pistachio : +3 500 $</li><li>Trade Duke : +2,42 $</li><li>Trade Stonk : +771 $</li><li>Trade 500 : -682 $</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Faire du &#x27;revenge trading&#x27; après une perte</li><li>Miser tout son capital (full port)</li><li>Acheter des narratifs de mauvaise qualité</li><li>Hold sur des dips de memecoins à faible capitalisation</li></ul></div></div></details>
+  </article>
+  <article class="vid" id="v_XGXulx6DvU">
+    <header>
+      <p class="k">Sebastian Orellana</p>
+      <h4><a href="https://www.youtube.com/watch?v=-XGXulx6DvU" rel="noopener">The Exact Strategy That Made Me $1M Trading</a></h4>
+      <p class="meta">16 min · vend : rien de visible</p>
+    </header>
+    <div class="shots"><figure class="thumb"><img src="img/v_XGXulx6DvU_t.jpg" width="640" height="360" loading="lazy" alt="Miniature de la vidéo de Sebastian Orellana"><figcaption>Miniature YouTube</figcaption></figure><figure><img src="img/v_XGXulx6DvU_197.jpg" width="320" height="180" loading="lazy" alt="Note manuscrite : Short tops of local range pumps"><figcaption><span class="ts">03:17</span> Note manuscrite : Short tops of local range pumps</figcaption></figure><figure><img src="img/v_XGXulx6DvU_412.jpg" width="320" height="180" loading="lazy" alt="Overlay TradingView montrant les stop-loss retail sous les supports"><figcaption><span class="ts">06:52</span> Overlay TradingView montrant les stop-loss retail sous les supports</figcaption></figure><figure><img src="img/v_XGXulx6DvU_960.jpg" width="320" height="180" loading="lazy" alt="Checklist des 4 règles de trading affichée sur graphique"><figcaption><span class="ts">16:00</span> Checklist des 4 règles de trading affichée sur graphique</figcaption></figure></div>
+    <p class="sum">La stratégie repose sur l&#x27;analyse macroéconomique et les catalyseurs de marché pour identifier des retournements. Il utilise le trading de momentum sur BTC en shortant les sommets de ranges locaux après des fake-outs, tout en insistant sur une gestion stricte des émotions et des retraits de profits.</p>
+    <div class="kd">
+      <div><p class="lab up">On garde</p><p>Des pertes fixées en dollars à l’avance, pas de trading sur téléphone, pas de trade forcé.</p></div>
+      <div><p class="lab down">On jette</p><p>Les perps et le levier : il a perdu 40 000 $ à force de trop trader.</p></div>
+    </div>
+    <details><summary>Ses règles exactes, avec les timecodes</summary><div class="rules"><div><p class="lab">Où il trouve les coins</p><ul><li>Forex Factory pour les dates de CPI/Inflation/Emploi</li><li>X (Twitter) pour le sentiment (KoolKrypt0, @jardi_, @grains_btc)</li><li>Grok (xAI) pour résumer les flux d&#x27;actualités et les tweets d&#x27;influenceurs</li></ul></div><div><p class="lab">Quand il achète</p><ul><li>Attendre une cassure de structure macro <span class="ts">03:26</span></li><li>Identifier une consolidation en range horizontal après une chute de 20% <span class="ts">03:43</span></li><li>Short au sommet de la mèche lors d&#x27;un pic de volatilité sur news <span class="ts">04:12</span></li><li>S&#x27;assurer que la structure du marché confirme la direction <span class="ts">16:01</span></li></ul></div><div><p class="lab">Quand il vend</p><ul><li>Invalidation : si le prix réintègre le range ou la structure cassée <span class="ts">04:20</span></li><li>Sortie manuelle basée sur la perte de momentum après la news <span class="ts">14:00</span></li><li>Retrait des profits vers un Ledger ou compte bancaire après un gros gain <span class="ts">14:43</span></li></ul></div><div><p class="lab">Mise et risque</p><ul><li>Accepter des pertes fixes en dollars ($100, $200, $500, $1000) plutôt que de laisser courir les pertes <span class="ts">13:16</span></li><li>Réduire l&#x27;effet de levier après une forte baisse (ex: -32%) <span class="ts">09:31</span></li><li>Ne pas trader sur mobile pour éviter les erreurs d&#x27;exécution <span class="ts">00:18</span></li></ul></div><div><p class="lab">Résultats montrés</p><ul><li>Gain de $700k sur Solana (passé)</li><li>Gain de &gt;$100k sur short BTC de $61k à $42k</li><li>Perte de $10k en 5 secondes sur mobile</li><li>Perte de $40k après avoir atteint $150k de PnL par sur-trading</li></ul></div><div><p class="lab">Erreurs à éviter</p><ul><li>Trader sur mobile avec des données retardées</li><li>Placer ses stop-loss sur les niveaux de liquidité évidents des retail</li><li>Donner ses profits (round-tripping) par sur-confiance après un gain</li><li>Ne pas vérifier les news avant d&#x27;entrer</li></ul></div></div></details>
+  </article></section>
+
   <h2>4. Ce que je propose</h2>
-  <p>Rien n’est encore lancé : j’attends ton accord.</p>
+  <p>Rien n’est encore lancé : j’attends ton accord.</p>
   <ol class="plan">
-    <li><strong>Nouveau bot « Repli établi ».</strong> Comme Repli, mais sur des coins déjà installés : au moins 1 M$ de market cap, jusqu’à 30 jours d’âge, top 10 des holders sous 35 %, pris parmi les pools Solana qui ont le plus de volume. Avec sa version stop fixe, comme les autres.</li>
-    <li><strong>Filtre météo sur tous les bots.</strong> Pas de nouvel achat si le SOL a perdu plus de 3 % en 1 h ou plus de 6 % en 24 h. Les positions ouvertes continuent normalement.</li>
-    <li><strong>Couper Trencheurs et 1:10.</strong> Ils achètent les migrations, la source la plus perdante. Les données restent dans l’historique.</li>
-    <li><strong>Plus tard, si tu veux :</strong> repérer quand plusieurs bons wallets achètent le même token. Il faudrait que tu crées une clé gratuite chez Helius, et qu’on choisisse les wallets sur la durée, comme Scape.</li>
+    <li><strong>Nouveau bot « Repli confirmé ».</strong> Coins déjà installés (au moins 1 M$ de market cap, jusqu’à 30 jours d’âge) qui ont chuté de 40 à 80 % depuis leur sommet. Il n’achète qu’après la règle de CHOP : au moins 4 bougies rouges en bas, puis 2 vertes (ou 1 verte au moins moitié aussi grande que la dernière rouge). Il vend en 3 paliers comme gravy (+50 %, +100 %, +150 %), sort si le volume s’effondre, et met son stop sous le creux. Avec sa version stop fixe, comme les autres.</li>
+    <li><strong>Météo et stop du jour sur tous les bots.</strong> Pas de nouvel achat si le SOL a perdu plus de 3 % en 1 h ou plus de 6 % en 24 h. Et la règle de James Wang : après 2 pertes d’affilée, le bot se met en pause jusqu’au lendemain.</li>
+    <li><strong>Couper Trencheurs et 1:10.</strong> Ils achètent des tokens tout neufs à la migration, ce que les vidéos et nos chiffres déconseillent. Leur historique reste consultable.</li>
+    <li><strong>Plus tard, si tu veux :</strong> repérer quand 1 ou 2 bons wallets achètent le même coin, et écarter les coins dont les frais payés sont trop bas pour leur market cap. Il faudrait une clé gratuite chez Helius.</li>
   </ol>
 
   <footer>Argent fictif uniquement. Rien ici n’est un conseil d’investissement. <a href="bots.html">Comment marchent les bots</a> · <a href="../">← Retour au tableau de bord</a></footer>
