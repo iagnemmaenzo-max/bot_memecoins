@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ce qu’on reprend des 5 vidéos</title>
+<meta name="theme-color" content="#0d1017">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #0d1017; --paper-2: #161a23; --ink: #F4F5F7; --muted: #A5ACBA; --soft: #8a92a3;
+    --rule: rgba(255,255,255,0.10); --accent: #F59E0B; --up: #4ade80; --down: #ff7b7b;
+    --sans: 'Geist', system-ui, sans-serif; --serif: 'Instrument Serif', serif; --mono: 'Geist Mono', ui-monospace, monospace;
+  }
+  body { font-family: var(--sans); background: var(--paper); color: var(--ink); padding: 3rem 1.25rem 4rem; line-height: 1.55; }
+  .frame { max-width: 1140px; margin: 0 auto; }
+  a { color: var(--accent); }
+  .eyebrow { font-family: var(--mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+  h1 { font-family: var(--serif); font-size: clamp(2rem, 4vw + 0.75rem, 3rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+  .lede { color: var(--muted); max-width: 64ch; margin: 0.75rem 0 1.5rem; font-size: 1.05rem; }
+  .note { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 0.9rem 1.1rem; color: #D3D7DF; font-size: 0.92rem; max-width: 80ch; }
+  .note strong { color: var(--ink); }
+  h2 { font-family: var(--serif); font-size: 1.75rem; font-weight: 400; margin: 3rem 0 0.25rem; }
+  h2 + p { color: var(--muted); margin-bottom: 1.25rem; max-width: 66ch; }
+  .diagram-container { width: 100%; overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; }
+  svg { display: block; }
+  .scroll-hint { display: none; font-family: var(--mono); font-size: 0.75rem; color: var(--soft); margin-top: 0.5rem; }
+  @media (max-width: 1100px) { .scroll-hint { display: block; } }
+  .vid { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 8px; padding: 1.2rem; margin-bottom: 1.25rem; }
+  .vid .k { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .vid h3 { font-size: 1.1rem; font-weight: 600; margin: 0.2rem 0 0.15rem; }
+  .vid h3 a { color: var(--ink); text-decoration: none; }
+  .vid h3 a:hover { text-decoration: underline; }
+  .meta { font-family: var(--mono); font-size: 0.78rem; color: var(--soft); }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 1rem 0; }
+  figure img { width: 100%; height: auto; display: block; border-radius: 4px; border: 1px solid var(--rule); background: #000; }
+  figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 0.35rem; line-height: 1.35; }
+  .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; font-size: 0.93rem; color: #D3D7DF; }
+  .cols ul { list-style: none; display: grid; gap: 0.35rem; }
+  .cols li::before { content: "– "; color: var(--soft); }
+  .lab { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soft); margin: 0.6rem 0 0.2rem; }
+  .cols > div > .lab:first-child { margin-top: 0; }
+  .lab.up { color: var(--up); } .lab.down { color: var(--down); } .lab.warn { color: var(--accent); }
+  .sell { color: var(--muted); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .stat { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.1rem; font-size: 0.92rem; color: #D3D7DF; }
+  .stat .n { font-family: var(--serif); font-size: 2rem; line-height: 1; color: var(--ink); margin-bottom: 0.4rem; }
+  .stat a { display: inline-block; margin-top: 0.5rem; font-family: var(--mono); font-size: 0.75rem; }
+  .verdict { margin-top: 2.5rem; padding: 1.25rem 1.4rem; border-left: 2px solid var(--accent); background: var(--paper-2); border-radius: 0 6px 6px 0; }
+  .verdict p { font-family: var(--serif); font-style: italic; font-size: 1.3rem; line-height: 1.35; }
+  .verdict small { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.92rem; }
+  .plan { list-style: none; display: grid; gap: 0.6rem; counter-reset: p; max-width: 80ch; }
+  .plan li { counter-increment: p; background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 0.8rem 1rem 0.8rem 3rem; position: relative; color: #D3D7DF; font-size: 0.95rem; }
+  .plan li::before { content: counter(p); position: absolute; left: 1rem; top: 0.75rem; font-family: var(--mono); color: var(--accent); font-weight: 600; }
+  .plan strong { color: var(--ink); }
+  footer { margin-top: 2rem; color: var(--soft); font-size: 0.85rem; }
+  @media (max-width: 760px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } figcaption { font-size: 0.75rem; } .cols { grid-template-columns: 1fr; } body { padding-top: 2rem; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Recherche · 5 vidéos + chiffres trouvés en ligne</p>
+  <h1>Ce qu’on peut reprendre des traders YouTube</h1>
+  <p class="lede">J’ai décortiqué les 5 vidéos image par image, puis cherché des tests chiffrés pour voir ce qui tient vraiment. Le schéma range chaque technique en trois cases : ce que le bot peut faire tout de suite, ce qui demande du travail, et ce qu’il ne faut pas faire.</p>
+  <p class="note"><strong>Comment j’ai fait.</strong> yt-dlp est un programme en ligne de commande, pas un skill : c’est pour ça que tu ne le vois pas dans la liste. YouTube a bloqué la vidéo et les sous-titres (il demande d’être connecté). J’ai donc récupéré les vignettes officielles de YouTube (une image toutes les 5 à 10 secondes), les chapitres et les descriptions. Les textes affichés à l’écran sont lisibles. Ce qui est seulement dit à l’oral, je ne l’ai pas, et je ne l’invente pas.</p>
+
+  <h2>1. Le schéma</h2>
+  <p>14 techniques, tirées des vidéos et des tests trouvés en ligne. Les flèches montrent d’où vient chaque changement que je propose.</p>
+  <div class="diagram-container">
+<svg viewBox="0 0 1100 680" style="min-width:1100px;width:100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vid-title vid-desc">
+<title id="vid-title">Ce qu’on peut reprendre des 5 vidéos</title>
+<desc id="vid-desc">Quatorze techniques vues dans les vidéos et la recherche, rangées en trois colonnes : faisable maintenant par le bot, possible avec du travail, impossible ou prouvé perdant. En bas, les quatre changements proposés.</desc>
+<defs><marker id="v-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#A5ACBA"/></marker><marker id="v-arrow-acc" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#F59E0B"/></marker><pattern id="v-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.9" fill="rgba(255,255,255,0.06)"/></pattern></defs>
+<rect width="1100" height="680" fill="#0d1017"/><rect width="1100" height="680" fill="url(#v-dots)"/>
+<path d="M195,460 V480 H250 V526" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
+<path d="M250,480 H420 V526" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
+<path d="M420,480 H680 V526" fill="none" stroke="#F59E0B" stroke-width="1.5" marker-end="url(#v-arrow-acc)"/>
+<path d="M550,386 V494 H940 V526" fill="none" stroke="#A5ACBA" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#v-arrow)"/>
+<text x="40" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#4ade80">PEUT LE FAIRE MAINTENANT</text>
+<line x1="40" y1="76" x2="350" y2="76" stroke="#4ade80" stroke-opacity="0.5"/>
+<rect x="40" y="100" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="40" y="108" width="3" height="44" rx="1.5" fill="#4ade80"/>
+<text x="56" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Acheter le repli d’un coin établi</text>
+<text x="56" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">≥ 1 M$, déjà installé · gravy</text>
+<rect x="40" y="174" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="40" y="182" width="3" height="44" rx="1.5" fill="#4ade80"/>
+<text x="56" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Météo du marché avant d’acheter</text>
+<text x="56" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">SOL qui chute = pas d’achat · Kilo</text>
+<rect x="40" y="248" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="40" y="256" width="3" height="44" rx="1.5" fill="#4ade80"/>
+<text x="56" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Fuir les tokens trop concentrés</text>
+<text x="56" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">top 10 ≥ 80 % = piège · gravy</text>
+<rect x="40" y="322" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="40" y="330" width="3" height="44" rx="1.5" fill="#4ade80"/>
+<text x="56" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Arrêter les tokens tout neufs</text>
+<text x="56" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">98,6 % finissent &lt; 1 000 $ · Solidus</text>
+<rect x="40" y="396" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="40" y="404" width="3" height="44" rx="1.5" fill="#4ade80"/>
+<text x="56" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Petites mises, stop par jour</text>
+<text x="56" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">limite de perte quotidienne · Orellana</text>
+<text x="395" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#F59E0B">POSSIBLE, AVEC DU TRAVAIL</text>
+<line x1="395" y1="76" x2="705" y2="76" stroke="#F59E0B" stroke-opacity="0.5"/>
+<rect x="395" y="100" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="395" y="108" width="3" height="44" rx="1.5" fill="#F59E0B"/>
+<text x="411" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Plusieurs bons wallets, même token</text>
+<text x="411" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">« 15+ top traders » · gravy · Helius</text>
+<rect x="395" y="174" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="395" y="182" width="3" height="44" rx="1.5" fill="#F59E0B"/>
+<text x="411" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Trier les wallets sur leurs stats</text>
+<text x="411" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">win rate, régularité · Scape</text>
+<rect x="395" y="248" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="395" y="256" width="3" height="44" rx="1.5" fill="#F59E0B"/>
+<text x="411" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Acheter juste avant la migration</text>
+<text x="411" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">« final stretch » · test Parasol</text>
+<rect x="395" y="322" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="395" y="330" width="3" height="44" rx="1.5" fill="#F59E0B"/>
+<text x="411" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Repérer le thème du moment</text>
+<text x="411" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">nouvelle chaîne, viral · gravy, Kilo</text>
+<text x="750" y="64" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#ff7b7b">IMPOSSIBLE OU PROUVÉ PERDANT</text>
+<line x1="750" y1="76" x2="1060" y2="76" stroke="#ff7b7b" stroke-opacity="0.5"/>
+<rect x="750" y="100" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="750" y="108" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
+<text x="766" y="125" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Copier un wallet avec retard</text>
+<text x="766" y="145" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">−41 % par token avec 2 min · test</text>
+<rect x="750" y="174" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="750" y="182" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
+<text x="766" y="199" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Suivre les calls TikTok / X</text>
+<text x="766" y="219" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">API X payante, trop tard · Kilo</text>
+<rect x="750" y="248" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="750" y="256" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
+<text x="766" y="273" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Signaux IA payants (Velvet)</text>
+<text x="766" y="293" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">boîte noire, invérifiable · gravy</text>
+<rect x="750" y="322" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="750" y="330" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
+<text x="766" y="347" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Perps, levier, macro BTC</text>
+<text x="766" y="367" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">autre marché, autre risque · Orellana</text>
+<rect x="750" y="396" width="310" height="60" rx="6" fill="#161a23" stroke="rgba(255,255,255,0.16)"/>
+<rect x="750" y="404" width="3" height="44" rx="1.5" fill="#ff7b7b"/>
+<text x="766" y="421" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Vitesse d’un terminal pro</text>
+<text x="766" y="441" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">Padre, app mobile : inutile en fictif</text>
+<text x="40" y="514" font-family="Geist Mono, monospace" font-size="11" letter-spacing="0.12em" fill="#F59E0B">PROPOSITIONS</text>
+<rect x="40" y="528" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+<text x="54" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Bot « Repli établi »</text>
+<text x="54" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">≥ 1 M$, ≤ 30 jours, top 10 &lt; 35 %</text>
+<rect x="300" y="528" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+<text x="314" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Filtre météo SOL sur tous</text>
+<text x="314" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">pas d’achat si SOL −3 % en 1 h</text>
+<rect x="560" y="528" width="240" height="64" rx="6" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="1.4"/>
+<text x="574" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#F4F5F7">Couper Trencheurs et 1:10</text>
+<text x="574" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">source migrations : −93 % en 1 jour</text>
+<rect x="820" y="528" width="240" height="64" rx="6" fill="#161a23" stroke="#A5ACBA" stroke-dasharray="5 4"/>
+<text x="834" y="555" font-family="Geist, sans-serif" font-size="14.5" font-weight="600" fill="#D3D7DF">Plus tard : multi-wallets</text>
+<text x="834" y="575" font-family="Geist Mono, monospace" font-size="10.5" fill="#A5ACBA">si tu crées une clé Helius gratuite</text>
+<line x1="40" y1="624" x2="1060" y2="624" stroke="rgba(255,255,255,0.10)"/>
+<rect x="40" y="642" width="3" height="14" rx="1.5" fill="#4ade80"/>
+<text x="52" y="653" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Faisable avec les données gratuites actuelles</text>
+<rect x="380" y="642" width="3" height="14" rx="1.5" fill="#F59E0B"/>
+<text x="392" y="653" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">Demande une clé ou du code en plus</text>
+<rect x="720" y="642" width="3" height="14" rx="1.5" fill="#ff7b7b"/>
+<text x="732" y="653" font-family="Geist Mono, monospace" font-size="11" fill="#A5ACBA">À ne pas faire</text>
+</svg>
+  </div>
+  <p class="scroll-hint">← fais glisser pour voir tout le schéma →</p>
+
+  <h2>2. Vidéo par vidéo</h2>
+  <p>Les captures viennent des vidéos (cliquer sur le titre pour la voir sur YouTube). Les légendes reprennent le texte affiché à l’écran.</p>
+
+  <article class="vid">
+    <header>
+      <p class="k">gravy</p>
+      <h3><a href="https://www.youtube.com/watch?v=SaLXNCcUTmA" rel="noopener">Easiest Memecoin Trading Strategy (Full Breakdown)</a></h3>
+      <p class="meta">11 min · 30 nov. 2026 · outil : Velvet</p>
+    </header>
+    <div class="shots"><figure><img src="img/gravy-54.jpg" width="640" height="360" loading="lazy" alt="0:54 · « snipe new pairs » : ça perd la plupart du temps"><figcaption>0:54 · « snipe new pairs » : ça perd la plupart du temps</figcaption></figure>
+<figure><img src="img/gravy-148.jpg" width="640" height="360" loading="lazy" alt="2:28 · après un repli : SOL +60-70 %, $PONS +872 %"><figcaption>2:28 · après un repli : SOL +60-70 %, $PONS +872 %</figcaption></figure>
+<figure><img src="img/gravy-247.jpg" width="640" height="360" loading="lazy" alt="4:07 · les 10 plus gros wallets ont 80 % : on fuit"><figcaption>4:07 · les 10 plus gros wallets ont 80 % : on fuit</figcaption></figure>
+<figure><img src="img/gravy-355.jpg" width="640" height="360" loading="lazy" alt="5:55 · au moins 1 M$ de market cap"><figcaption>5:55 · au moins 1 M$ de market cap</figcaption></figure>
+<figure><img src="img/gravy-568.jpg" width="640" height="360" loading="lazy" alt="9:28 · « si plus de 15 top traders l’achètent »"><figcaption>9:28 · « si plus de 15 top traders l’achètent »</figcaption></figure>
+<figure><img src="img/gravy-632.jpg" width="640" height="360" loading="lazy" alt="10:32 · le gain montré : +5 $ en quelques minutes"><figcaption>10:32 · le gain montré : +5 $ en quelques minutes</figcaption></figure></div>
+    <div class="cols">
+      <div><p class="lab">Ce qu’il fait</p><ul><li>Arrête d’acheter les tokens à peine sortis (« ça perd la plupart du temps »).</li><li>Attend qu’un coin déjà installé (au moins 1 M$) retombe, puis achète le repli.</li><li>Regarde la répartition : si les 10 plus gros wallets ont ~80 %, il n’achète pas.</li><li>Confirme avec les « multi-buys » : plusieurs top traders qui achètent en même temps.</li></ul></div>
+      <div>
+        <p class="lab up">On garde</p><p>Le repli sur coin établi, le contrôle des holders, l’idée de confluence.</p>
+        <p class="lab down">On jette</p><p>Les « signaux IA » de Velvet : impossible de vérifier ce qu’il y a dedans.</p>
+        <p class="lab warn">Ce qu’il vend</p><p class="sell">Lien d’inscription Velvet dans la description.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="vid">
+    <header>
+      <p class="k">Kilo</p>
+      <h3><a href="https://www.youtube.com/watch?v=8whsRZCbCno" rel="noopener">How I Made $15,268 Trading Memecoins On The Pumpfun App</a></h3>
+      <p class="meta">12 min · app pump.fun, terminal Padre, Serenity</p>
+    </header>
+    <div class="shots"><figure><img src="img/kilo-24.jpg" width="640" height="360" loading="lazy" alt="0:24 · « j’entre quand MON setup apparaît »"><figcaption>0:24 · « j’entre quand MON setup apparaît »</figcaption></figure>
+<figure><img src="img/kilo-54.jpg" width="640" height="360" loading="lazy" alt="0:54 · des calls de coins en temps réel"><figcaption>0:54 · des calls de coins en temps réel</figcaption></figure>
+<figure><img src="img/kilo-163.jpg" width="640" height="360" loading="lazy" alt="2:43 · le prix du BTC fait bouger les memecoins"><figcaption>2:43 · le prix du BTC fait bouger les memecoins</figcaption></figure>
+<figure><img src="img/kilo-178.jpg" width="640" height="360" loading="lazy" alt="2:53 · quand les gens ont peur, le volume baisse"><figcaption>2:53 · quand les gens ont peur, le volume baisse</figcaption></figure>
+<figure><img src="img/kilo-326.jpg" width="640" height="360" loading="lazy" alt="5:26 · « je l’ai call à 5 k »"><figcaption>5:26 · « je l’ai call à 5 k »</figcaption></figure>
+<figure><img src="img/kilo-380.jpg" width="640" height="360" loading="lazy" alt="6:20 · regarder le risque avant de suivre qui que ce soit"><figcaption>6:20 · regarder le risque avant de suivre qui que ce soit</figcaption></figure></div>
+    <div class="cols">
+      <div><p class="lab">Ce qu’il fait</p><ul><li>Trouve les coins par la viralité (TikTok, Instagram, X) et les calls d’une communauté.</li><li>N’entre que quand son setup est là, pas sur une impulsion.</li><li>Regarde d’abord le BTC et le SOL : marché qui chute = peur = peu de volume = il attend.</li></ul></div>
+      <div>
+        <p class="lab up">On garde</p><p>La météo du marché avant chaque achat. Un bot qui n’achète que sur ses règles, c’est déjà ce qu’on fait.</p>
+        <p class="lab down">On jette</p><p>Les calls et la viralité : pas d’accès gratuit, et quand on le voit c’est déjà monté.</p>
+        <p class="lab warn">Ce qu’il vend</p><p class="sell">Vidéo marquée « AD » (pub pump.fun), Discord payant Serenity, lien Padre.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="vid">
+    <header>
+      <p class="k">Megga</p>
+      <h3><a href="https://www.youtube.com/watch?v=lNtHqdYszfQ" rel="noopener">The EXACT Memecoin Strategy That Made Me $1,000,000</a></h3>
+      <p class="meta">18 min · 11 nov. 2026 · terminal Padre</p>
+    </header>
+    <div class="shots"><figure><img src="img/megga-108.jpg" width="640" height="360" loading="lazy" alt="1:48 · il dessine la forme du mouvement qu’il attend"><figcaption>1:48 · il dessine la forme du mouvement qu’il attend</figcaption></figure>
+<figure><img src="img/megga-148.jpg" width="640" height="360" loading="lazy" alt="2:28 · le terminal pendant un trade"><figcaption>2:28 · le terminal pendant un trade</figcaption></figure>
+<figure><img src="img/megga-316.jpg" width="640" height="360" loading="lazy" alt="5:16 · zone d’entrée marquée sur le graphique"><figcaption>5:16 · zone d’entrée marquée sur le graphique</figcaption></figure></div>
+    <div class="cols">
+      <div><p class="lab">Ce qu’il fait</p><ul><li>Chapitres : exécution et volume, gestion du risque et mental, passage aux midcaps, recherche.</li><li>Presque toute la vidéo est sa webcam + son terminal : à 320 px, on ne lit pas les chiffres.</li><li>Sans le son, je ne peux pas te donner ses règles exactes : je ne les invente pas.</li></ul></div>
+      <div>
+        <p class="lab up">On garde</p><p>Ce qui est sûr : il insiste sur le volume réel et la gestion du risque (chapitres 2 et 3).</p>
+        <p class="lab down">On jette</p><p>Rien de précis à coder sans la transcription.</p>
+        <p class="lab warn">Ce qu’il vend</p><p class="sell">Lien affilié Padre, outil j7tracker, cours sur Whop.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="vid">
+    <header>
+      <p class="k">Scape</p>
+      <h3><a href="https://www.youtube.com/watch?v=StO3I-A511o" rel="noopener">Comment repérer les traders qui gagnent vraiment ?</a></h3>
+      <p class="meta">12 min · en français · outil : Stalk Market</p>
+    </header>
+    <div class="shots"><figure><img src="img/scape-138.jpg" width="640" height="360" loading="lazy" alt="2:18 · une grille de wallets suivis, chacun avec sa courbe"><figcaption>2:18 · une grille de wallets suivis, chacun avec sa courbe</figcaption></figure>
+<figure><img src="img/scape-168.jpg" width="640" height="360" loading="lazy" alt="2:48 · gains (vert) et pertes (rouge) token par token"><figcaption>2:48 · gains (vert) et pertes (rouge) token par token</figcaption></figure>
+<figure><img src="img/scape-247.jpg" width="640" height="360" loading="lazy" alt="4:07 · la fiche d’un wallet : win rate, PnL, historique"><figcaption>4:07 · la fiche d’un wallet : win rate, PnL, historique</figcaption></figure></div>
+    <div class="cols">
+      <div><p class="lab">Ce qu’il fait</p><ul><li>Classe les wallets par gain, taux de réussite et régularité de la courbe.</li><li>Regarde si les gains viennent de beaucoup de trades ou d’un seul coup de chance.</li><li>Suit ensuite les meilleurs.</li></ul></div>
+      <div>
+        <p class="lab up">On garde</p><p>Juger un wallet sur la durée, pas sur un coup. Utile si on fait un jour la confluence de wallets.</p>
+        <p class="lab down">On jette</p><p>Copier un wallet tout seul : les tests chiffrés plus bas sont négatifs. Stalk Market : je n’ai trouvé aucun avis indépendant.</p>
+        <p class="lab warn">Ce qu’il vend</p><p class="sell">Lien d’inscription Stalk Market, Telegram « récupère mes wallets ».</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="vid">
+    <header>
+      <p class="k">Sebastian Orellana</p>
+      <h3><a href="https://www.youtube.com/watch?v=-XGXulx6DvU" rel="noopener">The Exact Strategy That Made Me $1M Trading</a></h3>
+      <p class="meta">17 min · perps sur le BTC, pas des memecoins</p>
+    </header>
+    <div class="shots"><figure><img src="img/orellana-127.jpg" width="640" height="360" loading="lazy" alt="2:07 · il suit l’actu et quelques comptes X"><figcaption>2:07 · il suit l’actu et quelques comptes X</figcaption></figure>
+<figure><img src="img/orellana-264.jpg" width="640" height="360" loading="lazy" alt="4:24 · les zones où tout le monde met ses stops"><figcaption>4:24 · les zones où tout le monde met ses stops</figcaption></figure>
+<figure><img src="img/orellana-343.jpg" width="640" height="360" loading="lazy" alt="5:43 · la cassure qui déclenche les liquidations"><figcaption>5:43 · la cassure qui déclenche les liquidations</figcaption></figure></div>
+    <div class="cols">
+      <div><p class="lab">Ce qu’il fait</p><ul><li>Pas d’indicateurs : sentiment, macro et événements (Fed du 9 déc.).</li><li>Repère où sont les stops des autres et joue la cassure.</li><li>Raconte avoir perdu 10 k$ en 25 secondes sur son téléphone, et forcer des trades.</li><li>« Si tu n’acceptes pas de perdre, ne joue pas. »</li></ul></div>
+      <div>
+        <p class="lab up">On garde</p><p>Ne pas forcer : pas de trade sans raison, limite de perte, regarder le marché global.</p>
+        <p class="lab down">On jette</p><p>Les perps et le levier : autre marché, et on peut tout perdre en secondes.</p>
+        <p class="lab warn">Ce qu’il vend</p><p class="sell">Pas de lien vendu dans ce que j’ai vu.</p>
+      </div>
+    </div>
+  </article>
+
+  <h2>3. Ce que disent les chiffres</h2>
+  <p>Ce qui m’a le plus appris. Attention : plusieurs sources vendent des outils, et aucune n’est une étude indépendante relue par des pairs.</p>
+  <div class="stats">
+<div class="stat"><p class="n">98,6 %</p><p>des tokens pump.fun finissent avec moins de 1 000 $ de liquidité (Solidus Labs, plus de 7 millions de tokens).</p><a href="https://blockonomi.com/crypto-rug-pull-statistics-2026" rel="noopener">Blockonomi</a></div>
+<div class="stat"><p class="n">−41 %</p><p>par token en copiant de gros groupes de wallets avec 2 min de retard (93 tokens, médiane −95 %). Copier un seul wallet : −20 % par trade.</p><a href="https://www.tokenpost.com/news/investing/35409" rel="noopener">TokenPost</a></div>
+<div class="stat"><p class="n">18 %</p><p>de trades gagnants sur 3 530 trades d’agents IA. La pire méthode : suivre les baleines (−8,8 % par trade). La meilleure : acheter juste avant la migration et ressortir en 15 à 60 min (+6,4 %). Chiffres du vendeur, avec des totaux qui ne collent pas.</p><a href="https://parasol.so/blog/what-3500-solana-trades-taught-us" rel="noopener">Parasol</a></div>
+<div class="stat"><p class="n">61 %</p><p>des 10 % meilleurs wallets (sur 194 610) restent gagnants les 13 jours suivants. Mieux qu’une pièce, mais loin d’être sûr. Seuls 30 % des wallets sont gagnants.</p><a href="https://conyr.ai/blog/position-correct-solana-wallet-win-rate" rel="noopener">Conyr</a></div>
+<div class="stat"><p class="n">12 / 30</p><p>des wallets les plus rentables de la semaine ne passent pas les tests de copie. Beaucoup font plus de 90 % de leur gain sur un seul coin.</p><a href="https://dextrading.com/academy/why-copy-trade-loses-solana-meme-coins" rel="noopener">DexTrading</a></div>
+<div class="stat"><p class="n">94 %</p><p>des traders de memecoins Solana perdent de l’argent.</p><a href="https://tremplin.io/crypto-94-of-solana-memecoin-traders-lose-money/" rel="noopener">Tremplin</a></div>
+  </div>
+
+  <div class="verdict">
+    <p>Les 5 vidéos disent la même chose que nos chiffres : les tokens tout neufs perdent, le repli d’un coin solide est la seule piste qui tient.</p>
+    <small>Notre bot Repli est le seul positif après un jour (+7 %), et les bots sur les migrations ont perdu jusqu’à 93 %. Tous les vidéastes vendent quelque chose (outil, Discord, cours) : leurs gains affichés ne sont pas vérifiables.</small>
+  </div>
+
+  <h2>4. Ce que je propose</h2>
+  <p>Rien n’est encore lancé : j’attends ton accord.</p>
+  <ol class="plan">
+    <li><strong>Nouveau bot « Repli établi ».</strong> Comme Repli, mais sur des coins déjà installés : au moins 1 M$ de market cap, jusqu’à 30 jours d’âge, top 10 des holders sous 35 %, pris parmi les pools Solana qui ont le plus de volume. Avec sa version stop fixe, comme les autres.</li>
+    <li><strong>Filtre météo sur tous les bots.</strong> Pas de nouvel achat si le SOL a perdu plus de 3 % en 1 h ou plus de 6 % en 24 h. Les positions ouvertes continuent normalement.</li>
+    <li><strong>Couper Trencheurs et 1:10.</strong> Ils achètent les migrations, la source la plus perdante. Les données restent dans l’historique.</li>
+    <li><strong>Plus tard, si tu veux :</strong> repérer quand plusieurs bons wallets achètent le même token. Il faudrait que tu crées une clé gratuite chez Helius, et qu’on choisisse les wallets sur la durée, comme Scape.</li>
+  </ol>
+
+  <footer>Argent fictif uniquement. Rien ici n’est un conseil d’investissement. <a href="bots.html">Comment marchent les bots</a> · <a href="../">← Retour au tableau de bord</a></footer>
+</div>
+</body>
+</html>
