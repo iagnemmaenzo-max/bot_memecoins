@@ -40,11 +40,14 @@ Le bot fait un seul scan et le donne à trois portefeuilles fictifs de 1 000 $ c
 - **Vente en deux fois** : vend la moitié à +30 %, puis stop au prix d'achat sur le reste, trailing 20 %, take profit +150 %.
 - **Plage de market cap** : mêmes règles que l'actuelle, mais n'achète qu'entre 100 k $ et 2 M $ de market cap.
 
-Trois autres stratégies viennent des vidéos YouTube de décembre 2026 (analyse : `docs/recherche/videos-memecoin.html`). Elles ne prennent pas les tokens mis en avant contre paiement sur DexScreener : elles partent des tokens pump.fun qui viennent de migrer sur PumpSwap (GeckoTerminal), et vérifient la répartition des holders avec RugCheck.
+Trois autres stratégies viennent des vidéos YouTube de décembre 2026 (analyse : `docs/recherche/videos.html`). Elles ne prennent pas les tokens mis en avant contre paiement sur DexScreener : elles partent des tokens pump.fun qui viennent de migrer sur PumpSwap (GeckoTerminal), et vérifient la répartition des holders avec RugCheck.
 
-- **Filtres des trencheurs** : migré depuis moins de 3 h, market cap 30 k $ à 3 M $, au moins 80 acheteurs uniques en 1 h, pas de volume fabriqué, volume ≥ market cap, top holder ≤ 5 %, top 10 ≤ 35 %, créateur ≤ 5 %, insiders ≤ 20 %. Stop −25 %, moitié vendue à ×2, puis stop au prix d'achat et trailing 30 %.
+- **Filtres des trencheurs** (arrêté le 19 déc. 2026, −93 % en un jour) : migré depuis moins de 3 h, market cap 30 k $ à 3 M $, au moins 80 acheteurs uniques en 1 h, pas de volume fabriqué, volume ≥ market cap, top holder ≤ 5 %, top 10 ≤ 35 %, créateur ≤ 5 %, insiders ≤ 20 %. Stop −25 %, moitié vendue à ×2, puis stop au prix d'achat et trailing 30 %.
 - **Achat sur repli** : market cap ≥ 500 k $, retombé de 35 à 60 % sous le plus haut des 48 h, encore du volume. Stop −30 %, vente à 90 % de l'ancien plus haut, trailing 20 %.
-- **Risque/gain 1:10** : entrées des trencheurs, stop −35 %, objectif +350 %, rien entre les deux.
+- **Risque/gain 1:10** (arrêté le 19 déc. 2026) : entrées des trencheurs, stop −35 %, objectif +350 %, rien entre les deux.
+- **Repli confirmé** (ajouté le 19 déc. 2026, après l'analyse de 24 vidéos) : coins établis (1 M $ à 300 M $, 6 h à 30 jours, source GeckoTerminal tous DEX) retombés de 40 à 80 % sous le plus haut des 7 jours. Achat seulement après au moins 4 bougies rouges de 15 min puis 2 vertes (ou 1 verte au moins moitié aussi grande que la dernière rouge). Stop 5 % sous le creux (entre −12 et −35 %), vente en paliers (30 % à +50 %, 40 % à +100 %, le reste à +150 %), sortie si le volume 1 h tombe sous 30 % de celui de l'achat, 48 h max.
+
+Règles communes depuis le 19 déc. 2026 : pas de nouvel achat si le SOL perd plus de 3 % en 1 h ou 6 % en 24 h (`WEATHER` dans `bot/strategies.py`), et pause jusqu'au lendemain 00:00 UTC après 2 pertes d'affilée (`LOSS_STREAK_PAUSE`).
 
 Chaque portefeuille a son dossier `data/strategies/<id>/`. Le comparatif du tableau de bord ne compte que les trades ouverts depuis le lancement en parallèle. Bilan en ligne de commande : `python -m bot.stats`.
 

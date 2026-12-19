@@ -222,3 +222,110 @@ class FixedStopTest(Base):
         pf.balance = 95
         pf.save()
         self.assertEqual(paper.Paper(st).balance, 95)  # une seule fois
+
+
+class ConfirmedDipTest(Base):
+    """Repli confirmé : règle des bougies de CHOP, stop sous le creux, paliers, volume, pause, météo."""
+
+    @staticmethod
+    def c(o, cl, lo=None, hi=None):
+        return [0, o, hi or max(o, cl), lo or min(o, cl), cl, 1]
+
+    def candles(self, last_two):
+        reds = [self.c(1.0 - i * 0.05, 0.95 - i * 0.05) for i in range(8)]  # 8 rouges : 1,00 -> 0,60
+        return [self.c(1.0, 1.0)] * 2 + reds + last_two
+
+    def test_confirmation_rules(self):
+        from bot.strategy import confirmation
+        high = 1.0 / 0.4 * 0.6 * 1.2  # creux ~0,60 : environ 50 % sous ce plus haut
+        two_green = self.candles([self.c(0.60, 0.63), self.c(0.63, 0.66)])
+        self.assertEqual(confirmation(two_green, high, 0.66)[0], None)
+        big_green = self.candles([self.c(0.65, 0.60), self.c(0.60, 0.63)])  # verte ≥ 50 % de la rouge
+        self.assertIsNone(confirmation(big_green, high, 0.63)[0])
+        small_green = self.candles([self.c(0.65, 0.60), self.c(0.60, 0.61)])
+        self.assertEqual(confirmation(small_green, high, 0.61)[0], "pas encore de bougies vertes")
+        self.assertIn("trop faible", confirmation(two_green, 0.8, 0.66)[0])
+        self.assertIn("trop retombé", confirmation(two_green, 5.0, 0.66)[0])
+        self.assertIn("trop remonté", confirmation(two_green, high, 0.90)[0])
+        flat = [self.c(1, 1.01)] * 12
+        self.assertEqual(confirmation(flat, 2.0, 1.0)[0], "pas assez de bougies rouges avant")
+
+    def test_stop_under_low_is_bounded(self):
+        from bot.strategy import stop_under_low
+        self.assertAlmostEqual(stop_under_low(1.0, 0.8), 0.76)   # 5 % sous le creux
+        self.assertAlmostEqual(stop_under_low(1.0, 0.98), 0.88)  # au moins −12 %
+        self.assertAlmostEqual(stop_under_low(1.0, 0.3), 0.65)   # au plus −35 %
+
+    def test_ladder_and_stop_price(self):
+        strat = STRAT["repli-confirme"]
+        pf = paper.Paper(strat)
+        pf.buy("a", {**self.s, "stop_price": 0.8, "volume_h1": 50_000})
+        pos = pf.positions["a"]
+        liq = 100_000
+        self.assertEqual(exit_reason(pos, {"price": 0.85, "liquidity": liq}, strat), None)
+        self.assertEqual(exit_reason(pos, {"price": 0.79, "liquidity": liq}, strat), "stop loss")
+        t0 = pos["tokens"]
+        for price in (1.6, 2.2):
+            s = {**self.s, "price": price}
+            self.assertEqual(exit_reason(pos, s, strat), "partial")
+            pf.handle_exit("a", s, "partial")
+        self.assertAlmostEqual(pos["tokens"], t0 * 0.30, places=6)
+        self.assertNotEqual(exit_reason(pos, {"price": 2.2, "liquidity": liq}, strat), "partial")
+        self.assertEqual(exit_reason(pos, {"price": 2.7, "liquidity": liq}, strat), "take profit")
+        self.assertEqual(pf.levels(pos)["sl_mcap"], round(pos["entry_price"] * pos["supply"]))  # stop remonté
+
+    def test_fixed_twin_keeps_stop_under_low(self):
+        strat = STRAT["repli-confirme-fixe"]
+        pf = paper.Paper(strat)
+        pf.buy("a", {**self.s, "stop_price": 0.8})
+        pos = pf.positions["a"]
+        pf.handle_exit("a", {**self.s, "price": 1.6}, "partial")
+        self.assertEqual(exit_reason(pos, {"price": 0.9, "liquidity": 100_000}, strat), None)
+        self.assertEqual(exit_reason(pos, {"price": 0.79, "liquidity": 100_000}, strat), "stop loss")
+
+    def test_volume_exit(self):
+        strat = STRAT["repli-confirme"]
+        pos = {"entry_price": 1.0, "peak_price": 1.0, "entry_liquidity": 100_000,
+               "opened_at": time.time() - 2 * 3600, "entry_volume_h1": 100_000}
+        self.assertEqual(exit_reason(pos, {"price": 1.0, "liquidity": 100_000, "volume_h1": 20_000}, strat), "volume effondré")
+        self.assertIsNone(exit_reason(pos, {"price": 1.0, "liquidity": 100_000, "volume_h1": 50_000}, strat))
+        self.assertIsNone(exit_reason(pos, {"price": 1.0, "liquidity": 100_000}, strat))  # contrôle rapide : pas de volume
+
+    def test_pause_after_two_losses(self):
+        pf = paper.Paper(STRAT["actuelle"])
+        for addr in ("a", "b"):
+            pf.buy(addr, {**self.s, "symbol": addr})
+            pf.sell(addr, {**self.s, "price": 0.7}, "stop loss")
+        self.assertTrue(pf.paused())
+        self.assertGreater(pf.paused_until - time.time(), 0)
+        self.assertLessEqual(pf.paused_until - time.time(), 24 * 3600)
+        twin = paper.Paper(STRAT["actuelle-fixe"])
+        for addr in ("a", "b"):
+            twin.buy(addr, {**self.s, "symbol": addr})
+            twin.sell(addr, {**self.s, "price": 0.7}, "stop loss")
+        self.assertFalse(twin.paused())  # le jumeau suit les achats de sa stratégie
+
+    def test_win_resets_streak(self):
+        pf = paper.Paper(STRAT["actuelle"])
+        for addr, price in (("a", 0.7), ("b", 1.6), ("c", 0.7)):
+            pf.buy(addr, {**self.s, "symbol": addr})
+            pf.sell(addr, {**self.s, "price": price}, "x")
+        self.assertFalse(pf.paused())
+
+    def test_weather_blocks_buys(self):
+        from bot import main
+        main._weather[:] = [0.0, None]
+        with mock.patch.object(main, "best_pairs", return_value={
+                "So11111111111111111111111111111111111111112": {"priceChange": {"h1": -3.5, "h24": -1}}}):
+            self.assertIn("SOL", main.weather())
+        main._weather[:] = [0.0, None]
+        with mock.patch.object(main, "best_pairs", return_value={
+                "So11111111111111111111111111111111111111112": {"priceChange": {"h1": -1, "h24": 2}}}):
+            self.assertIsNone(main.weather())
+
+    def test_old_bots_are_off(self):
+        self.assertTrue(STRAT["trencheurs"].get("OFF"))
+        self.assertTrue(STRAT["rr-1-10"].get("OFF"))
+        self.assertTrue(STRAT["trencheurs-fixe"].get("OFF"))
+        pf = paper.Paper(STRAT["trencheurs"])
+        self.assertTrue(pf.status(0)["off"])

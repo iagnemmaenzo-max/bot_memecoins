@@ -1,7 +1,7 @@
 """Règles d'entrée et de sortie. C'est le seul fichier à modifier pour tester une idée."""
 import time
 from . import config as C
-from .strategies import param, TRENCH, DIP
+from .strategies import param, TRENCH, DIP, CONF
 
 
 def snapshot(pair):
@@ -38,6 +38,8 @@ def entry_reason(s, strat=None):
         return trench_reason(s)
     if kind == "repli":
         return dip_reason(s)
+    if kind == "confirme":
+        return confirm_reason(s)
     if s["price"] <= 0:
         return "pas de prix"
     if s["liquidity"] < C.MIN_LIQUIDITY_USD:
@@ -117,6 +119,70 @@ def dip_reason(s):
     return None
 
 
+def confirm_reason(s):
+    """Filtre de marché du « repli confirmé ». Les bougies sont vérifiées à part (confirmation),
+    seulement si ce filtre passe, car chaque appel GeckoTerminal compte."""
+    d = CONF
+    if s["price"] <= 0:
+        return "pas de prix"
+    if not (d["MIN_AGE_MIN"] <= s["age_min"] <= d["MAX_AGE_MIN"]):
+        return "âge hors plage"
+    if not (d["MIN_MCAP_USD"] <= s["mcap"] <= d["MAX_MCAP_USD"]):
+        return "market cap hors plage"
+    if s["liquidity"] < d["MIN_LIQUIDITY_USD"]:
+        return "liquidité trop faible"
+    if s["volume_h1"] < d["MIN_VOLUME_H1"] or s.get("buyers_h1", 0) < d["MIN_BUYERS_H1"]:
+        return "plus assez d'activité"
+    if _fake_volume(s, d["MAX_VOLUME_PER_BUYER"]):
+        return "volume fabriqué (peu d'acheteurs)"
+    return None
+
+
+def _green(c):
+    return c[4] > c[1]
+
+
+def _red(c):
+    return c[4] < c[1]
+
+
+def confirmation(cs, high, price):
+    """Règle de CHOP sur des bougies fermées [ts, o, h, l, c, v] (de la plus ancienne à la plus récente).
+    Retourne (raison du refus ou None, creux du repli)."""
+    d = CONF
+    if not high or not cs or len(cs) < d["RED_WINDOW"] + 2:
+        return "historique de prix insuffisant", None
+    last, prev = cs[-1], cs[-2]
+    if _green(last) and _green(prev):
+        k = 2                                   # deux bougies vertes
+    elif _green(last) and _red(prev) and abs(last[4] - last[1]) >= 0.5 * abs(prev[4] - prev[1]):
+        k = 1                                   # une verte au moins moitié aussi grande que la rouge
+    else:
+        return "pas encore de bougies vertes", None
+    window = cs[-(k + d["RED_WINDOW"]):-k]
+    if sum(_red(c) for c in window) < d["MIN_RED"]:
+        return "pas assez de bougies rouges avant", None
+    low = min(c[3] for c in cs[-(k + d["RED_WINDOW"]):])
+    if low <= 0:
+        return "historique de prix insuffisant", None
+    dip = 1 - low / high
+    if dip < d["MIN_DIP"]:
+        return "repli trop faible (moins de 40 %)", low
+    if dip > d["MAX_DIP"]:
+        return "trop retombé (plus de 80 %)", low
+    if price / low - 1 > d["MAX_ABOVE_LOW"]:
+        return "déjà trop remonté depuis le creux", low
+    return None, low
+
+
+def stop_under_low(price, low):
+    """Stop 5 % sous le creux, borné entre −12 % et −35 % du prix d'achat."""
+    d = CONF
+    pct = 1 - low * (1 - d["STOP_UNDER_LOW"]) / price
+    pct = min(max(pct, d["MIN_STOP"]), d["MAX_STOP"])
+    return price * (1 - pct)
+
+
 def holders_reason(h):
     """Contrôles des vidéos sur la répartition des holders (rapport RugCheck)."""
     t = TRENCH
@@ -135,15 +201,26 @@ def holders_reason(h):
     return None
 
 
+def stop_price(pos, strat=None):
+    """Niveau du stop loss : sous le creux si la stratégie l'a fixé à l'achat, sinon −STOP_LOSS_PCT."""
+    return pos.get("stop_price") or pos["entry_price"] * (1 - param(strat, "STOP_LOSS_PCT"))
+
+
 def exit_reason(pos, s, strat=None):
     """Retourne la raison de sortie, "partial" pour une vente partielle, ou None pour garder."""
     if (s["liquidity"] < pos["entry_liquidity"] * C.RUG_LIQUIDITY_DROP
             and s["price"] <= pos["entry_price"] * (1 - C.RUG_PRICE_DROP)):
         return "RUG"
     change = s["price"] / pos["entry_price"] - 1
-    partial = param(strat, "PARTIAL_TP_PCT", 0)
-    if partial and not pos.get("partial_done") and change >= partial:
-        return "partial"
+    ladder = param(strat, "LADDER")
+    if ladder:  # vente par paliers : [[gain, part des tokens d'origine], ...]
+        k = pos.get("ladder_done", 0)
+        if k < len(ladder) and change >= ladder[k][0]:
+            return "partial"
+    else:
+        partial = param(strat, "PARTIAL_TP_PCT", 0)
+        if partial and not pos.get("partial_done") and change >= partial:
+            return "partial"
     if change >= param(strat, "TAKE_PROFIT_PCT"):
         return "take profit"
     if pos.get("target_price") and s["price"] >= pos["target_price"]:
@@ -151,10 +228,15 @@ def exit_reason(pos, s, strat=None):
     if pos.get("partial_done") and param(strat, "BREAKEVEN_STOP", True):
         if s["price"] <= pos["entry_price"]:
             return "stop au prix d'achat"
-    elif change <= -param(strat, "STOP_LOSS_PCT"):
+    elif s["price"] <= stop_price(pos, strat):
         return "stop loss"
     if s["price"] <= pos["peak_price"] * (1 - param(strat, "TRAILING_PCT")) and pos["peak_price"] > pos["entry_price"]:
         return "trailing stop"
-    if (time.time() - pos["opened_at"]) / 60 >= param(strat, "MAX_HOLD_MIN"):
+    held = (time.time() - pos["opened_at"]) / 60
+    vol_exit = param(strat, "VOLUME_EXIT", 0)
+    if (vol_exit and held >= 60 and s.get("volume_h1") is not None and pos.get("entry_volume_h1")
+            and s["volume_h1"] < pos["entry_volume_h1"] * vol_exit):
+        return "volume effondré"
+    if held >= param(strat, "MAX_HOLD_MIN"):
         return "durée max"
     return None

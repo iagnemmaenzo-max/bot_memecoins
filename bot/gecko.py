@@ -12,18 +12,25 @@ BASE = "https://api.geckoterminal.com/api/v2/networks/solana"
 SCAN_EVERY_S = 120         # la liste des migrations change lentement
 OHLCV_CACHE_S = 15 * 60
 _last_call = 0.0
+CALLS = 0  # nombre d'appels faits (sert au budget par tour du bot)
 _scan = (0.0, [])
 _ohlcv = {}
+_scan_est = (0.0, [])
+_candles = {}
+CANDLES_CACHE_S = 5 * 60
+# jetons de base qui ne sont pas des memecoins (SOL, stablecoins, liquid staking...)
+NOT_MEME = {"sol", "wsol", "usdc", "usdt", "jitosol", "msol", "bsol", "jupsol", "inf", "usds", "pyusd", "eurc", "cbbtc", "wbtc", "weth"}
 
 
 def _get(path):
     """GET avec espacement (2,2 s mini entre deux appels) et une relance si limite atteinte."""
-    global _last_call
+    global _last_call, CALLS
     for attempt in range(2):
         wait = 2.2 - (time.time() - _last_call)
         if wait > 0:
             time.sleep(wait)
         _last_call = time.time()
+        CALLS += 1
         r = requests.get(BASE + path, timeout=15, headers={"accept": "application/json"})
         if r.status_code == 429:
             time.sleep(20)
@@ -106,16 +113,66 @@ def migrated_pools():
     return _scan[1]
 
 
-def highest_price(pair, hours=48):
-    """Plus haut prix (bougies 1 h) sur les `hours` dernières heures, ou None si indisponible."""
-    hit = _ohlcv.get(pair)
+def highest_price(pair, hours=48, fetch=True):
+    """Plus haut prix (bougies 1 h) sur les `hours` dernières heures, ou None si indisponible.
+    fetch=False : seulement le cache, sans appel réseau."""
+    hit = _ohlcv.get((pair, hours))
     if hit and time.time() - hit[0] < OHLCV_CACHE_S:
         return hit[1]
+    if not fetch:
+        return None
     try:
         d = _get(f"/pools/{pair}/ohlcv/hour?aggregate=1&limit={hours}&currency=usd")
         candles = d["data"]["attributes"]["ohlcv_list"]
         high = max(c[2] for c in candles) if candles else None
     except (requests.RequestException, KeyError, ValueError, TypeError):
         return None  # pas mis en cache : on réessaiera
-    _ohlcv[pair] = (time.time(), high)
+    _ohlcv[(pair, hours)] = (time.time(), high)
     return high
+
+
+def established_pools():
+    """Source « établis » : pools Solana actifs sur plusieurs heures/jours, tous DEX confondus
+    (pour le bot « repli confirmé », qui achète des coins déjà installés). Cache SCAN_EVERY_S + 60 s."""
+    global _scan_est
+    if time.time() - _scan_est[0] < SCAN_EVERY_S + 60:
+        return _scan_est[1]
+    seen = {}
+    for path in ("/trending_pools?duration=1h&page=1", "/trending_pools?duration=6h&page=1",
+                 "/trending_pools?duration=24h&page=1", "/pools?page=1&sort=h24_volume_usd_desc"):
+        try:
+            d = _get(path)
+        except requests.RequestException as e:
+            print(f"[gecko] {e!r}")
+            continue
+        for p in d.get("data") or []:
+            try:
+                s = snapshot(p)
+            except (KeyError, ValueError, IndexError):
+                continue
+            if s["symbol"].strip().lower() in NOT_MEME:
+                continue
+            dex = (((p.get("relationships") or {}).get("dex") or {}).get("data") or {}).get("id")
+            s["dex"] = dex or "?"
+            seen.setdefault(s["mint"], s)
+    _scan_est = (time.time(), list(seen.values()))
+    return _scan_est[1]
+
+
+def candles(pair, minutes=15, limit=48, fetch=True):
+    """Bougies [ts, open, high, low, close, volume], de la plus ancienne à la plus récente,
+    sans la bougie en cours (pas encore fermée). None si indisponible."""
+    key = (pair, minutes, limit)
+    hit = _candles.get(key)
+    if hit and time.time() - hit[0] < CANDLES_CACHE_S:
+        return hit[1]
+    if not fetch:
+        return None
+    try:
+        d = _get(f"/pools/{pair}/ohlcv/minute?aggregate={minutes}&limit={limit}&currency=usd")
+        cs = sorted(d["data"]["attributes"]["ohlcv_list"], key=lambda c: c[0])
+    except (requests.RequestException, KeyError, ValueError, TypeError):
+        return None
+    cs = [c for c in cs if c[0] + minutes * 60 <= time.time()]
+    _candles[key] = (time.time(), cs)
+    return cs

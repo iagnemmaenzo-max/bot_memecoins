@@ -74,6 +74,8 @@ class Paper:
         self.history = st.get("history", [])  # [[timestamp, valeur totale], ...]
         self.started_at = st.get("started_at", time.time())
         self.rejects = st.get("rejects", {})  # pourquoi les tokens sont refusés
+        self.loss_streak = st.get("loss_streak", 0)    # pertes d'affilée
+        self.paused_until = st.get("paused_until", 0)  # pause après une série de pertes
 
     def p(self, key, default=None):
         return param(self.strat, key, default)
@@ -83,7 +85,28 @@ class Paper:
             json.dump({"balance": self.balance, "positions": self.positions,
                        "seen": sorted(self.seen), "seen_names": sorted(self.seen_names), "fees_paid": self.fees_paid,
                        "slippage_paid": self.slippage_paid, "history": self.history,
-                       "started_at": self.started_at, "rejects": self.rejects, "reset": self.reset_id}, f)
+                       "started_at": self.started_at, "rejects": self.rejects, "reset": self.reset_id,
+                       "loss_streak": self.loss_streak, "paused_until": self.paused_until}, f)
+
+    def paused(self):
+        return time.time() < self.paused_until
+
+    def reject(self, key):
+        self.rejects[key] = self.rejects.get(key, 0) + 1
+
+    def _streak(self, pnl):
+        """Règle de James Wang : après LOSS_STREAK_PAUSE pertes d'affilée, plus d'achat jusqu'au lendemain.
+        Les jumeaux « stop fixe » suivent les achats de leur stratégie : la pause ne vaut que pour elle."""
+        from .strategies import LOSS_STREAK_PAUSE
+        if self.strat.get("TWIN"):
+            return
+        self.loss_streak = self.loss_streak + 1 if pnl < 0 else 0
+        if self.loss_streak >= LOSS_STREAK_PAUSE:
+            import calendar
+            now = time.gmtime()
+            self.paused_until = calendar.timegm((now.tm_year, now.tm_mon, now.tm_mday + 1, 0, 0, 0))
+            self.loss_streak = 0
+            print(f"  [{self.strat['id']}] PAUSE jusqu'à demain 00:00 UTC ({LOSS_STREAK_PAUSE} pertes d'affilée)")
 
     def buy(self, addr, s):
         size = C.POSITION_USD
@@ -105,7 +128,11 @@ class Paper:
             "supply": (s.get("mcap") or 0) / s["price"] if s["price"] else 0,
             "entry_mcap": s.get("mcap") or 0,
             "realized": 0.0,  # déjà encaissé par une vente partielle
+            "tokens0": invested / fill,  # pour les ventes par paliers (part des tokens d'origine)
+            "entry_volume_h1": s.get("dex_volume_h1", s.get("volume_h1")) or 0,
         }
+        if s.get("stop_price"):  # stratégie « repli confirmé » : stop sous le creux du repli
+            self.positions[addr]["stop_price"] = s["stop_price"]
         if s.get("target_price"):  # stratégie « repli » : vendre près de l'ancien plus haut
             self.positions[addr]["target_price"] = s["target_price"]
         self.seen.add(addr)
@@ -136,12 +163,19 @@ class Paper:
     def sell_part(self, addr, s):
         """Vente partielle (stratégie « vente en deux fois »)."""
         pos = self.positions[addr]
-        part = pos["tokens"] * self.p("PARTIAL_FRACTION", 0.5)
+        ladder = self.p("LADDER")
+        if ladder:  # paliers : une part des tokens achetés au départ
+            k = pos.get("ladder_done", 0)
+            part = min(pos["tokens"], pos.get("tokens0", pos["tokens"]) * ladder[k][1])
+            pos["ladder_done"] = k + 1
+        else:
+            part = pos["tokens"] * self.p("PARTIAL_FRACTION", 0.5)
         got = self._execute_sale(part, s)
         pos["tokens"] -= part
         pos["realized"] = pos.get("realized", 0) + got
+        if not pos.get("partial_done"):
+            pos["partial_mcap"] = s["price"] * pos.get("supply", 0)
         pos["partial_done"] = True
-        pos["partial_mcap"] = s["price"] * pos.get("supply", 0)
         print(f"  [{self.strat['id']}] VENTE PARTIELLE {pos['symbol']:<12} +{got:.2f}$")
 
     def levels(self, pos):
@@ -152,7 +186,7 @@ class Paper:
         if pos.get("partial_done") and self.p("BREAKEVEN_STOP", True):
             sl = e  # après la vente partielle : stop remonté au prix d'achat
         else:
-            sl = e * (1 - self.p("STOP_LOSS_PCT"))
+            sl = pos.get("stop_price") or e * (1 - self.p("STOP_LOSS_PCT"))
         return {
             "tp_mcap": round(e * (1 + self.p("TAKE_PROFIT_PCT")) * sup),
             "sl_mcap": round(sl * sup),
@@ -170,6 +204,7 @@ class Paper:
                                 "entry": pos["entry_price"], "path": pos.get("path", [])}) + "\n")
         proceeds = self._execute_sale(pos["tokens"], s, rug=(reason == "RUG")) + pos.get("realized", 0)
         pnl = proceeds - pos["cost"]
+        self._streak(pnl)
         held = (time.time() - pos["opened_at"]) / 60
         print(f"  [{self.strat['id']}] VENTE  {pos['symbol']:<12} {reason:<13} PnL {pnl:+.2f}$ ({pnl / pos['cost']:+.1%}) après {held:.0f} min")
         supply = pos.get("supply") or 0
@@ -208,8 +243,8 @@ class Paper:
         self.history = self.history[-C.HISTORY_POINTS:]
 
     def min_liquidity(self):
-        from .strategies import TRENCH, DIP
-        return {"trencheurs": TRENCH, "repli": DIP}.get(self.p("ENTRY", ""), {}).get("MIN_LIQUIDITY_USD", C.MIN_LIQUIDITY_USD)
+        from .strategies import TRENCH, DIP, CONF
+        return {"trencheurs": TRENCH, "repli": DIP, "confirme": CONF}.get(self.p("ENTRY", ""), {}).get("MIN_LIQUIDITY_USD", C.MIN_LIQUIDITY_USD)
 
     def status(self, compare_start):
         """Résumé lu par le tableau de bord (docs/index.html)."""
@@ -223,6 +258,8 @@ class Paper:
         return {
             "id": self.strat["id"], "name": self.strat["name"], "short": self.strat.get("short", self.strat["name"]), "desc": self.strat.get("desc", ""),
             "started_at": int(self.started_at),
+            "off": bool(self.strat.get("OFF")),
+            "paused_until": int(self.paused_until) if self.paused() else 0,
             "start_balance": C.START_BALANCE_USD,
             "cash": round(self.balance, 2),
             "equity": round(self.equity(), 2),
@@ -264,6 +301,7 @@ class Paper:
                 "min_mcap": self.p("MIN_MCAP_USD", 0), "max_mcap": self.p("MAX_MCAP_USD", 0),
                 "source": self.p("SOURCE", "dexscreener"), "entry": self.p("ENTRY", ""),
                 "breakeven": self.p("BREAKEVEN_STOP", True), "group": self.p("GROUP", "trailing"),
+                "ladder": self.p("LADDER") or [], "volume_exit": self.p("VOLUME_EXIT", 0),
             },
         }
 

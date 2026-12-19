@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Paper bot, memecoins en argent fictif</title>
-<meta name="description" content="Six stratégies de trading de memecoins Solana testées en argent fictif : classement, positions, trades avec market cap d’achat, de vente et plus haut.">
+<meta name="description" content="Stratégies de trading de memecoins Solana testées en argent fictif : classement, positions, trades avec market cap d’achat, de vente et plus haut.">
 <meta name="theme-color" content="#0d1017">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -271,7 +271,7 @@ footer { max-width: var(--max); margin: 0 auto; padding: 0 var(--s4) var(--s8); 
       <button type="button" data-g="fixe" aria-pressed="false">Stop fixe</button>
     </div>
     <p class="note" id="group-note"></p>
-    <div class="card total"><span class="label">Les 6 ensemble</span><b id="total" class="sk">0,00 $</b></div>
+    <div class="card total"><span class="label" id="total-label">Toutes ensemble</span><b id="total" class="sk">0,00 $</b></div>
     <div class="strats" id="strats"></div>
     <p class="note">Toujours dans le même ordre dans les deux onglets : le n° 1 « stop fixe » est le jumeau du n° 1 « avec trailing ». Résultat = trades fermés + positions encore ouvertes.</p>
   </section>
@@ -363,7 +363,9 @@ const fdt = d => d && !isNaN(d) ? d.toLocaleString('fr-FR', {day: 'numeric', mon
 const hm = d => d && !isNaN(d) ? d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'}) : '';
 const ago = s => { const m = Math.round((Date.now() / 1000 - s) / 60); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 const dur = m => { m = Math.round(+m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-const reasons = {'take profit': 'Take profit', 'stop loss': 'Stop loss', 'trailing stop': 'Trailing stop', 'durée max': 'Durée max', 'RUG': 'Rug', 'stop au prix d\'achat': 'Stop au prix d’achat', 'retour vers le plus haut': 'Retour vers le plus haut'};
+const reasons = {'take profit': 'Take profit', 'stop loss': 'Stop loss', 'trailing stop': 'Trailing stop', 'durée max': 'Durée max', 'RUG': 'Rug', 'stop au prix d\'achat': 'Stop au prix d’achat', 'retour vers le plus haut': 'Retour vers le plus haut', 'volume effondré': 'Volume effondré'};
+const stateTag = s => s.off ? '<span class="tag dim">arrêté</span>' : s.paused_until && s.paused_until * 1000 > Date.now() ? '<span class="tag dim">en pause</span>' : '';
+const stateLine = s => s.off ? ' Stratégie arrêtée le 19 déc. : plus de nouveaux achats, historique conservé.' : s.paused_until && s.paused_until * 1000 > Date.now() ? ` En pause jusqu’à ${fdt(new Date(s.paused_until * 1000))} après 2 pertes d’affilée.` : '';
 const icon = (id, s = 16) => `<svg width="${s}" height="${s}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const THEMES = [['ambre', 'Ambre', '#F59E0B', '#0d1017'], ['bleu', 'Bleu nuit', '#60A5FA', '#0b1120'], ['violet', 'Violet', '#A78BFA', '#0f0d17'], ['cyan', 'Cyan', '#22D3EE', '#081316'], ['graphite', 'Graphite', '#F4F5F7', '#111111']];
 
@@ -460,6 +462,7 @@ function renderHome() {
   $('groups').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.g === group));
   $('group-note').textContent = hasFixe ? GROUP_NOTE[group] : '';
   const l = ranked().filter(s => groupOf(s) === group), sum = l.reduce((a, s) => a + total(s), 0);
+  $('total-label').textContent = `Les ${l.length} ensemble`;
   $('total').className = cls(sum); $('total').textContent = usd(sum, 1);
   const s0 = ALL.strategies[0];
   $('home-sub').textContent = `Argent fictif : ${usd(s0.start_balance).replace(',00', '')} chacune au départ, ${usd(s0.rules.position).replace(',00', '')} par trade${ALL.compare_start ? `, comparées depuis le ${fdt(new Date(ALL.compare_start * 1000))}` : ''}.`;
@@ -467,7 +470,7 @@ function renderHome() {
     const t = total(s), c = s.compare || {trades: s.stats.trades, wins: s.stats.wins, open: s.positions.length};
     const d = c.trades ? `${c.trades} trade${c.trades > 1 ? 's' : ''}, ${Math.round(c.wins / c.trades * 100)} % gagnants` : 'aucun trade pour l’instant';
     return `<a class="sc" href="#s/${esc(s.id)}" aria-label="${esc(s.name)}, rang ${i + 1}, ${esc(usd(t, 1))}">
-      <span class="n"><span class="rk">${i + 1}</span>${esc(s.name.replace(' · stop fixe', ''))}</span><span class="v ${cls(t)}">${usd(t, 1)}${icon('chev', 18)}</span>
+      <span class="n"><span class="rk">${i + 1}</span>${esc(s.name.replace(' · stop fixe', ''))}${stateTag(s)}</span><span class="v ${cls(t)}">${usd(t, 1)}${icon('chev', 18)}</span>
       <span class="d">${d}</span><span class="d2">${c.open ? `${c.open} en cours` : ''}</span>${spark(s.history)}</a>`;
   }).join('');
 }
@@ -479,7 +482,7 @@ function renderStrat() {
   $('equity').textContent = usd(d.equity);
   $('delta').className = 'delta ' + cls(change);
   $('delta').textContent = `${arrow(change)}${usd(change, 1)} (${pct(change / d.start_balance)}) depuis le départ`;
-  $('meta').textContent = `Départ ${usd(d.start_balance)}, cash disponible ${usd(d.cash)}.`;
+  $('meta').textContent = `Départ ${usd(d.start_balance)}, cash disponible ${usd(d.cash)}.` + stateLine(d);
   $('kpis').innerHTML = [['Trades', s.trades], ['Gagnants', s.trades ? Math.round(s.wins / s.trades * 100) + ' %' : '–'], ['Frais payés', `<span class="down">${usd(fees)}</span>`]]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   const pos = d.positions || [];
@@ -492,9 +495,12 @@ function renderStrat() {
   const rj = Object.entries(d.rejects || {}).sort((a, b) => b[1] - a[1]), mx = Math.max(1, ...rj.map(r => r[1]));
   $('rejects').innerHTML = rj.length ? rj.slice(0, 10).map(([k, v]) => `<div class="bar-row"><span>${esc(k)}</span><span class="muted">${nf(v, 0)}</span><span class="track"><span class="fill" style="transform:scaleX(${(v / mx).toFixed(3)})"></span></span></div>`).join('') : '<p class="note">Rien pour l’instant.</p>';
   const r = d.rules || {};
-  $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', r.entry === 'repli' ? 'près de l’ancien plus haut' : r.tp >= 9 ? '×10' : pct(r.tp)], ['Stop loss', '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', r.trailing >= 1 ? 'aucun' : nf(r.trailing * 100, 0) + ' %'],
+  $('rules').innerHTML = [['Mise par trade', usd(r.position)], ['Take profit', r.entry === 'repli' ? 'près de l’ancien plus haut' : r.tp >= 9 ? '×10' : pct(r.tp)], ['Stop loss', r.entry === 'confirme' ? 'sous le creux (−12 à −35 %)' : '-' + nf(r.sl * 100, 0) + ' %'], ['Trailing stop', r.trailing >= 1 ? 'aucun' : nf(r.trailing * 100, 0) + ' %'],
     ['Durée max', dur(r.max_hold)], ['Liquidité min', mc(r.min_liquidity)], ['Anti-arnaque', r.entry ? 'RugCheck + holders' : 'RugCheck'],
-    ['Tokens suivis', r.source === 'migrations' ? 'Migrations pump.fun' : 'Mis en avant DexScreener'],
+    ['Tokens suivis', r.source === 'migrations' ? 'Migrations pump.fun' : r.source === 'etablis' ? 'Coins établis (GeckoTerminal)' : 'Mis en avant DexScreener'],
+    ...((r.ladder || []).length ? [['Vente par paliers', r.ladder.map(([g, f]) => `${nf(f * 100, 0)} % à ${pct(g)}`).join(', ') + ', le reste au take profit'], ['Ensuite', r.breakeven === false ? 'stop inchangé' : 'stop au prix d’achat']] : []),
+    ...(r.volume_exit ? [['Sortie volume', `si le volume 1 h tombe sous ${nf(r.volume_exit * 100, 0)} % de celui de l’achat`]] : []),
+    ['Météo', 'pas d’achat si le SOL perd 3 % en 1 h ou 6 % en 24 h'], ['Pause', 'après 2 pertes d’affilée, jusqu’au lendemain'],
     ...(r.partial_tp ? [['Vente partielle', `${nf(r.partial_fraction * 100, 0)} % à ${pct(r.partial_tp)}`], ['Ensuite', r.breakeven === false ? 'stop inchangé' : 'stop au prix d’achat']] : []),
     ...(r.min_mcap || r.max_mcap ? [['Market cap à l’achat', `${mc(r.min_mcap)} à ${mc(r.max_mcap)}`]] : [])]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');

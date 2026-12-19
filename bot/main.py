@@ -9,11 +9,11 @@ from . import config as C
 from . import rugcheck
 from . import jupiter
 from . import gecko
-from .strategies import DIP
+from .strategies import DIP, CONF, WEATHER
 from .dexscreener import latest_token_addresses, best_pairs
 from .paper import Paper, write_status, strategy_dir, CHECKS
 from .strategies import STRATEGIES
-from .strategy import snapshot, entry_reason, exit_reason, holders_reason
+from .strategy import snapshot, entry_reason, exit_reason, holders_reason, confirmation, stop_under_low
 
 
 def migrate():
@@ -101,7 +101,7 @@ def align_with_dexscreener(snaps):
             continue  # pas encore indexé par DexScreener : on ne pourrait pas suivre la position
         d = snapshot(p)
         out.append({**s, "price": d["price"] or s["price"], "liquidity": d["liquidity"],
-                    "pair": p.get("pairAddress") or s["pair"]})
+                    "pair": p.get("pairAddress") or s["pair"], "dex_volume_h1": d["volume_h1"]})
     return out
 
 
@@ -116,6 +116,51 @@ def with_high(s):
     if high:
         out["target_price"] = high * DIP["TARGET_OF_HIGH"]
     return out
+
+
+_conf_budget = [0]  # appels GeckoTerminal autorisés par tour pour les bougies (~30/min au total)
+CONF_CALLS_PER_TICK = 6
+
+
+def with_confirmation(s):
+    """Repli confirmé : plus haut sur 7 jours puis bougies 15 min, seulement si le filtre de marché passe.
+    Les bougies se lisent sur le pool GeckoTerminal (s["gecko_pair"]), le même que celui de la source."""
+    if entry_reason(s, {"ENTRY": "confirme"}) is not None:
+        return s, None
+    pair = s.get("gecko_pair") or s["pair"]
+    before, fetch = gecko.CALLS, _conf_budget[0] > 0
+    high = gecko.highest_price(pair, hours=CONF["HIGH_HOURS"], fetch=fetch)
+    cs = gecko.candles(pair, minutes=CONF["CANDLE_MIN"], limit=CONF["RED_WINDOW"] + 12, fetch=fetch and bool(high))
+    _conf_budget[0] -= gecko.CALLS - before
+    if not cs or not high:
+        return s, "historique de prix indisponible" if fetch else "bougies pas encore lues"
+    # prix et creux lus sur la même source (GeckoTerminal) pour la règle ; achat au prix DexScreener
+    refus, low = confirmation(cs, high, s.get("gecko_price") or s["price"])
+    if refus:
+        return s, refus
+    ratio = s["price"] / (s.get("gecko_price") or s["price"])
+    return {**s, "stop_price": stop_under_low(s["price"], low * ratio)}, None
+
+
+_weather = [0.0, None]
+
+
+def weather():
+    """Météo du marché : None si on peut acheter, sinon la raison (SOL en chute)."""
+    if time.time() - _weather[0] < WEATHER["CACHE_S"]:
+        return _weather[1]
+    sol = "So11111111111111111111111111111111111111112"
+    p = best_pairs(C.CHAIN, [sol]).get(sol)
+    reason = None
+    if p:
+        ch = p.get("priceChange") or {}
+        h1, h24 = float(ch.get("h1") or 0), float(ch.get("h24") or 0)
+        if h1 <= WEATHER["MAX_DROP_H1"]:
+            reason = f"météo : SOL {h1:+.1f} % en 1 h"
+        elif h24 <= WEATHER["MAX_DROP_H24"]:
+            reason = f"météo : SOL {h24:+.1f} % en 24 h"
+    _weather[:] = [time.time(), reason]
+    return reason
 
 
 def tick(books, start, verbose=False):
@@ -136,31 +181,47 @@ def tick(books, start, verbose=False):
 
     # 2. Chercher de nouvelles entrées : chaque stratégie lit sa source, puis décide pour elle
     sources = {}
-    dex_books = [b for b in books if b.p("SOURCE", "dexscreener") == "dexscreener" and not b.strat.get("TWIN")]
+    leaders = [b for b in books if not b.strat.get("TWIN") and not b.strat.get("OFF")]
+    meteo = weather()
+    active = []
+    for b in leaders:
+        if meteo:
+            b.reject("météo : SOL en chute")
+        elif b.paused():
+            b.reject("pause après 2 pertes d'affilée")
+        else:
+            active.append(b)
+    if meteo:
+        print(f"  {meteo} : aucun nouvel achat")
+    dex_books = [b for b in active if b.p("SOURCE", "dexscreener") == "dexscreener"]
     if dex_books:
         candidates = [a for a in latest_token_addresses(C.CHAIN) if any(a not in b.seen for b in dex_books)]
         sources["dexscreener"] = [snapshot(p) for p in best_pairs(C.CHAIN, candidates).values()]
-    if any(b.p("SOURCE") == "migrations" for b in books):
+    if any(b.p("SOURCE") == "migrations" for b in active):
         sources["migrations"] = align_with_dexscreener(gecko.migrated_pools())
+    if any(b.p("SOURCE") == "etablis" for b in active):
+        est = [{**s, "gecko_pair": s["pair"], "gecko_price": s["price"]} for s in gecko.established_pools()]
+        sources["etablis"] = align_with_dexscreener(est)
     rug, hold = {}, {}  # RugCheck une seule fois par token
     names = {}  # un même nom plusieurs fois dans les migrations du moment = série de clones
     for s in sources.get("migrations", []):
         n = s["symbol"].strip().lower()
         names[n] = names.get(n, 0) + 1
+    _conf_budget[0] = CONF_CALLS_PER_TICK
     bought = {}  # achats du tick par stratégie, recopiés par les jumeaux « stop fixe »
-    for b in books:
-        if b.strat.get("TWIN"):
-            continue
+    for b in active:
         for s in sources.get(b.p("SOURCE", "dexscreener"), []):
             addr = s["mint"]
             if addr in b.seen or len(b.positions) >= C.MAX_OPEN_POSITIONS:
                 continue
-            if b.strat.get("ENTRY") == "repli":
-                s = with_high(s)
             name = s["symbol"].strip().lower()
             dup = names.get(name, 0) > 1 and b.p("SOURCE") == "migrations"
             refus = "clone d'un token déjà vu" if name in b.seen_names or dup else None
+            if refus is None and b.strat.get("ENTRY") == "repli":
+                s = with_high(s)
             refus = refus or entry_reason(s, b.strat)
+            if refus is None and b.strat.get("ENTRY") == "confirme":
+                s, refus = with_confirmation(s)
             if refus is None:
                 if b.strat.get("ENTRY"):  # stratégies des vidéos : contrôle des holders
                     if addr not in hold:
@@ -175,7 +236,7 @@ def tick(books, start, verbose=False):
                     bought.setdefault(b.strat["id"], []).append((addr, s))
             else:
                 key = refus.split(" (")[0] if not refus.startswith("volume fabriqué") else refus
-                b.rejects[key] = b.rejects.get(key, 0) + 1
+                b.reject(key)
                 if verbose:
                     print(f"  [{b.strat['id']}] ignoré {s['symbol']:<12} {refus}")
 

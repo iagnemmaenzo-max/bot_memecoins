@@ -30,21 +30,6 @@ STRATEGIES = [
     # Source « migrations » : tokens pump.fun qui viennent de passer sur PumpSwap (GeckoTerminal),
     # au lieu des tokens mis en avant contre paiement sur DexScreener.
     {
-        "id": "trencheurs",
-        "name": "Filtres des trencheurs",
-        "short": "Trencheurs",
-        "desc": "Tokens migrés depuis moins de 3 h, filtres des vidéos (holders, snipers, faux volume). "
-                "Stop −25 %, moitié vendue à ×2, puis stop au prix d’achat et trailing 30 %.",
-        "SOURCE": "migrations",
-        "ENTRY": "trencheurs",
-        "STOP_LOSS_PCT": 0.25,
-        "PARTIAL_TP_PCT": 1.00,
-        "PARTIAL_FRACTION": 0.5,
-        "TAKE_PROFIT_PCT": 9.00,
-        "TRAILING_PCT": 0.30,
-        "MAX_HOLD_MIN": 360,
-    },
-    {
         "id": "repli",
         "name": "Achat sur repli",
         "short": "Repli",
@@ -57,6 +42,40 @@ STRATEGIES = [
         "TRAILING_PCT": 0.20,
         "MAX_HOLD_MIN": 24 * 60,
     },
+    # --- Ajouté après l'analyse des 24 vidéos (docs/recherche/videos.html) ---
+    {
+        "id": "repli-confirme",
+        "name": "Repli confirmé",
+        "short": "Repli conf.",
+        "desc": "Coins établis (plus de 1 M$, moins de 30 jours) retombés de 40 à 80 %. Achat seulement après "
+                "4 bougies rouges puis 2 vertes (15 min). Stop sous le creux, vente en 3 paliers "
+                "(30 % à +50 %, 40 % à +100 %, le reste à +150 %), sortie si le volume s’effondre, 48 h max.",
+        "SOURCE": "etablis",
+        "ENTRY": "confirme",
+        "STOP_LOSS_PCT": 0.35,     # plafond : le vrai stop est sous le creux du repli
+        "LADDER": [[0.50, 0.30], [1.00, 0.40]],
+        "TAKE_PROFIT_PCT": 1.50,
+        "TRAILING_PCT": 0.25,
+        "VOLUME_EXIT": 0.30,       # volume 1 h tombé sous 30 % de celui de l'achat (après 1 h)
+        "MAX_HOLD_MIN": 48 * 60,
+    },
+    # --- Arrêtés le 19 déc. 2026 : source « migrations », −93 % en un jour. Gardés pour l'historique.
+    {
+        "id": "trencheurs",
+        "name": "Filtres des trencheurs",
+        "short": "Trencheurs",
+        "desc": "Tokens migrés depuis moins de 3 h, filtres des vidéos (holders, snipers, faux volume). "
+                "Stop −25 %, moitié vendue à ×2, puis stop au prix d’achat et trailing 30 %.",
+        "SOURCE": "migrations",
+        "OFF": True,
+        "ENTRY": "trencheurs",
+        "STOP_LOSS_PCT": 0.25,
+        "PARTIAL_TP_PCT": 1.00,
+        "PARTIAL_FRACTION": 0.5,
+        "TAKE_PROFIT_PCT": 9.00,
+        "TRAILING_PCT": 0.30,
+        "MAX_HOLD_MIN": 360,
+    },
     {
         "id": "rr-1-10",
         "name": "Risque/gain 1:10",
@@ -64,6 +83,7 @@ STRATEGIES = [
         "desc": "Mêmes entrées que les trencheurs, mais sortie à la Ray : stop −35 %, objectif +350 %, "
                 "rien entre les deux (pas de trailing), 24 h max.",
         "SOURCE": "migrations",
+        "OFF": True,
         "ENTRY": "trencheurs",
         "STOP_LOSS_PCT": 0.35,
         "TAKE_PROFIT_PCT": 3.50,
@@ -113,6 +133,31 @@ DIP = {
     "MAX_DRAWDOWN": 0.60,
     "TARGET_OF_HIGH": 0.90,    # on vend à 90 % de l'ancien plus haut
 }
+# Réglages des entrées « repli confirmé » (vidéos CHOP, gravy, starwifpump, sleeptrades, BJW)
+CONF = {
+    "MIN_AGE_MIN": 6 * 60,
+    "MAX_AGE_MIN": 30 * 24 * 60,
+    "MIN_MCAP_USD": 1_000_000,
+    "MAX_MCAP_USD": 300_000_000,
+    "MIN_LIQUIDITY_USD": 50_000,
+    "MIN_VOLUME_H1": 20_000,
+    "MIN_BUYERS_H1": 50,
+    "MAX_VOLUME_PER_BUYER": 5_000,
+    "HIGH_HOURS": 7 * 24,      # plus haut cherché sur 7 jours
+    "MIN_DIP": 0.40,           # creux au moins 40 % sous le plus haut (CHOP)
+    "MAX_DIP": 0.80,           # au-delà de 80 % : narratif sans doute mort
+    "CANDLE_MIN": 15,
+    "RED_WINDOW": 8,           # on compte les rouges dans les 8 bougies avant la confirmation
+    "MIN_RED": 4,              # au moins 4 bougies rouges en bas du repli
+    "MAX_ABOVE_LOW": 0.25,     # déjà remonté de plus de 25 % depuis le creux : trop tard
+    "STOP_UNDER_LOW": 0.05,    # stop 5 % sous le creux...
+    "MIN_STOP": 0.12,          # ...mais entre −12 %
+    "MAX_STOP": 0.35,          # et −35 % du prix d'achat
+}
+# Météo du marché, pour tous les bots : pas de nouvel achat quand le SOL chute
+WEATHER = {"MAX_DROP_H1": -3.0, "MAX_DROP_H24": -6.0, "CACHE_S": 60}
+# Pause après une série de pertes (James Wang) : jusqu'au lendemain 00:00 UTC
+LOSS_STREAK_PAUSE = 2
 
 
 def param(strat, key, default=None):
